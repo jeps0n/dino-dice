@@ -41,42 +41,56 @@ describe('Single-viewport full-board fit', () => {
 describe('One mobile landscape composition', () => {
   it.each([
     [667, 375], [844, 390], [1024, 768], [1400, 360],
-  ])('keeps the right-side exit and identical rotated composition at %i × %i', (width, height) => {
-    const native = fitMobileViewport(width, height, width, height, false);
-    const portrait = fitMobileViewport(width, height, height, width, true);
+  ])('uses the same composition in either direction at %i × %i', (width, height) => {
+    const native = fitMobileViewport(width, height);
+    const portrait = fitMobileViewport(height, width);
     expect(portrait).toEqual(native);
     const gutter = (width - native.renderedWidth) / 2;
     expect(gutter + 0.00001).toBeGreaterThanOrEqual(
-      MOBILE_EXIT.width + MOBILE_EXIT.gap + MOBILE_EXIT.edgeClearance,
+      native.exitWidth + native.exitGap + MOBILE_EXIT.edgeClearance,
     );
+    expect(native.exitWidth).toBeGreaterThanOrEqual(MOBILE_EXIT.minimumWidth - 0.00001);
     const original = fitViewport(width, height);
     expect(native.logicalWidth).toBe(original.logicalWidth);
     expect(native.logicalHeight).toBe(original.logicalHeight);
-    expect(native.scale).toBeLessThanOrEqual(original.scale);
   });
 
-  it('caps portrait scale at the measured landscape scale even with more room', () => {
-    const native = fitMobileViewport(844, 320, 844, 390, false);
-    const portrait = fitMobileViewport(844, 390, 390, 844, true, native.scale);
+  it('keeps the original native scale when the exit fits by adapting to the gutter', () => {
+    const native = fitMobileViewport(844, 390);
+    expect(native.scale).toBe(fitViewport(844, 390).scale);
+    expect(native.exitWidth).toBeLessThan(MOBILE_EXIT.maximumWidth);
+  });
+
+  it('reuses an actual native landscape measurement when portrait has extra room', () => {
+    const reference = { width: 844, height: 320 };
+    const native = fitMobileViewport(reference.width, reference.height);
+    const portrait = fitMobileViewport(390, 844, reference);
     expect(portrait.scale).toBe(native.scale);
     expect(portrait.logicalWidth).toBe(native.logicalWidth);
     expect(portrait.logicalHeight).toBe(native.logicalHeight);
+    expect(portrait.exitWidth).toBe(native.exitWidth);
   });
 
-  it('conservatively fits a portrait-first launch with browser chrome', () => {
-    const portrait = fitMobileViewport(764, 390, 390, 844, true);
-    const native = fitMobileViewport(844, 310, 844, 390, false);
-    expect(portrait.scale).toBeLessThanOrEqual(native.scale);
-    expect(portrait.logicalWidth).toBe(native.logicalWidth);
-    expect(portrait.logicalHeight).toBe(native.logicalHeight);
+  it('does not estimate an unmeasured landscape browser bar on portrait-first launch', () => {
+    expect(fitMobileViewport(390, 764)).toEqual(fitMobileViewport(764, 390));
   });
 
-  it('allows only uniform downscaling when the safe area becomes smaller', () => {
-    const native = fitMobileViewport(844, 390, 844, 390, false);
-    const smaller = fitMobileViewport(781, 361, 844, 390, true, native.scale);
+  it('fits a smaller visible rectangle without altering its logical geometry', () => {
+    const reference = { width: 844, height: 390 };
+    const native = fitMobileViewport(reference.width, reference.height);
+    const smaller = fitMobileViewport(320, 781, reference);
     expect(smaller.scale).toBeLessThan(native.scale);
     expect(smaller.logicalWidth).toBe(native.logicalWidth);
     expect(smaller.logicalHeight).toBe(native.logicalHeight);
     expect(smaller.renderedWidth / smaller.logicalWidth).toBeCloseTo(smaller.renderedHeight / smaller.logicalHeight);
   });
+
+  it.each([[640, 280], [568, 320], [402, 874], [874, 320]])(
+    'contains the exit in the actual visible rectangle %i × %i', (width, height) => {
+      const fit = fitMobileViewport(width, height);
+      const gutter = (Math.max(width, height) - fit.renderedWidth) / 2;
+      expect(gutter + .001).toBeGreaterThanOrEqual(fit.exitWidth + fit.exitGap + MOBILE_EXIT.edgeClearance);
+      expect(fit.renderedHeight).toBeLessThan(Math.min(width, height));
+    },
+  );
 });

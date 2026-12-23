@@ -22,14 +22,23 @@ describe('Portrait landscape fallback coordinates', () => {
   it('maps portrait pointer movement toward the top to increasing landscape x', () => {
     vi.stubGlobal('window', { matchMedia: () => ({ matches: true }) });
     const element = { closest: (selector: string) => selector === '.mobile-cabinet'
-      ? {} : { getBoundingClientRect: () => ({ height: 844 }) } } as unknown as Element;
+      ? {} : { getBoundingClientRect: () => ({ left: 0, top: 0, height: 844 }) } } as unknown as Element;
     expect(cabinetPointerX(element, 100, 744)).toBe(100);
     expect(cabinetPointerX(element, 100, 544)).toBe(300);
   });
 
+  it('accounts for an offset visible viewport in both orientations', () => {
+    const element = { closest: (selector: string) => selector === '.mobile-cabinet'
+      ? {} : { getBoundingClientRect: () => ({ left: 14, top: 20, height: 800 }) } } as unknown as Element;
+    vi.stubGlobal('window', { matchMedia: () => ({ matches: true }) });
+    expect(cabinetPointerX(element, 80, 720)).toBe(100);
+    vi.stubGlobal('window', { matchMedia: () => ({ matches: false }) });
+    expect(cabinetPointerX(element, 80, 720)).toBe(66);
+  });
+
   it('does not rotate pointer coordinates in natural landscape', () => {
     vi.stubGlobal('window', { matchMedia: () => ({ matches: false }) });
-    const element = { closest: () => ({}) } as unknown as Element;
+    const element = { closest: () => null } as unknown as Element;
     expect(cabinetPointerX(element, 320, 200)).toBe(320);
   });
 });

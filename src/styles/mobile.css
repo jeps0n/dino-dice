@@ -5,9 +5,9 @@
   --mobile-safe-bottom: env(safe-area-inset-bottom, 0px);
   --mobile-safe-left: env(safe-area-inset-left, 0px);
   position: fixed;
-  inset: 0 0 auto;
-  height: 100%;
-  height: 100dvh;
+  inset: var(--mobile-visible-top, 0px) auto auto var(--mobile-visible-left, 0px);
+  width: var(--mobile-visible-width, 100%);
+  height: var(--mobile-visible-height, 100dvh);
   overflow: hidden;
   overflow: clip;
   overscroll-behavior: none;
@@ -88,8 +88,8 @@
 }
 
 .mobile-exit svg {
-  width: calc(19px / var(--fit-scale));
-  height: calc(19px / var(--fit-scale));
+  width: calc(min(19px, var(--exit-width) * .5) / var(--fit-scale));
+  height: calc(min(19px, var(--exit-width) * .5) / var(--fit-scale));
 }
 
 /* Anchor the exit independently so My Pocket keeps its cabinet alignment. */
@@ -102,14 +102,13 @@
   position: absolute;
   top: 50%;
   left: calc(100% + var(--exit-gap) / var(--fit-scale));
-  /* Keep the complete control above the playing surface even at small scales. */
-  transform: translateY(calc(-50% + min(0px, (47px - var(--exit-logical-height)) / 2)));
+  transform: translateY(-50%);
 }
 
 /* Center native dialogs within the physical safe area. */
 .mobile-cabinet dialog {
-  top: calc(50% + (var(--mobile-safe-top) - var(--mobile-safe-bottom)) / 2);
-  left: calc(50% + (var(--mobile-safe-left) - var(--mobile-safe-right)) / 2);
+  top: calc(var(--mobile-visible-top, 0px) + var(--mobile-visible-height, 100dvh) / 2 + (var(--mobile-safe-top) - var(--mobile-safe-bottom)) / 2);
+  left: calc(var(--mobile-visible-left, 0px) + var(--mobile-visible-width, 100vw) / 2 + (var(--mobile-safe-left) - var(--mobile-safe-right)) / 2);
   overflow: visible;
 }
 
@@ -140,6 +139,10 @@
   height: 19px;
 }
 
+.mobile-experience .payment-layer {
+  position: absolute;
+}
+
 /* Rotate the complete cabinet to support landscape gameplay in portrait viewports. */
 @media (orientation: portrait) {
   .mobile-cabinet {
@@ -154,10 +157,10 @@
     transform: translate(-50%, -50%) rotate(-90deg) scale(var(--dialog-scale, 1));
   }
 
-  body:has(.mobile-cabinet[data-visible="true"]) .payment-layer {
+  .mobile-experience .payment-layer {
     inset: 50% auto auto 50%;
-    width: 100dvh;
-    height: 100vw;
+    width: var(--mobile-visible-height, 100dvh);
+    height: var(--mobile-visible-width, 100vw);
     transform: translate(-50%, -50%) rotate(-90deg);
   }
 }

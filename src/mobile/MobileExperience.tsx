@@ -2,6 +2,7 @@ import { App } from '../App';
 import { DinoEgg } from '../components/machine/DinoEgg';
 import { MobileExitContext } from './MobileExit';
 import { useMobilePlayback } from './useMobilePlayback';
+import { useVisibleViewport } from './useVisibleViewport';
 
 export function MobileLaunch({ resume, requesting, onPlay }: {
   resume: boolean;
@@ -22,10 +23,11 @@ export function MobileLaunch({ resume, requesting, onPlay }: {
 
 export function MobileExperience() {
   const playback = useMobilePlayback();
+  const viewport = useVisibleViewport();
 
   return (
     <MobileExitContext.Provider value={playback.exit}>
-      <main className="mobile-experience">
+      <main className="mobile-experience" ref={viewport}>
         <div className="mobile-safe-area">
           <div className="mobile-cabinet" data-visible={playback.playing} inert={!playback.playing}>
             <App active={playback.playing} embedded />

@@ -46,6 +46,6 @@ export function PayoutTokens({ presentation, elapsed }: Props) {
           chip(`${payment.id}-stake`, payment.stake, interpolatePosition(anchor.stake, geometry.meter, collecting), true),
         ];
       })}
-    </div>, document.body,
+    </div>, shell?.closest('.mobile-experience') ?? document.body,
   );
 }

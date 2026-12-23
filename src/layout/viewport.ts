@@ -22,10 +22,12 @@ export function fitViewport(width: number, height: number) {
   };
 }
 
-/** The exit occupies the right gutter, not the cabinet header layout. */
+/** The exit fits the existing right gutter before any cabinet scale changes. */
 export const MOBILE_EXIT = {
-  width: 44,
-  gap: 8,
+  maximumWidth: 44,
+  minimumWidth: 24,
+  maximumGap: 8,
+  minimumGap: 4,
   edgeClearance: 4,
 } as const;
 
@@ -33,37 +35,37 @@ export function landscapeDimensions(width: number, height: number) {
   return { width: Math.max(width, height), height: Math.min(width, height) };
 }
 
-/** Keep one landscape composition even when browser chrome or safe areas
- * change the available rectangle. Only the uniform scale may decrease. */
+export type LandscapeDimensions = ReturnType<typeof landscapeDimensions>;
+
+/** Use the native landscape fit as the composition. A smaller visible
+ * rectangle can reduce the entire composition, but never reshuffle it. */
 export function fitMobileViewport(
   width: number,
   height: number,
-  screenWidth: number,
-  screenHeight: number,
-  portrait: boolean,
-  landscapeScale?: number,
+  nativeViewport?: LandscapeDimensions,
 ) {
-  const screen = landscapeDimensions(screenWidth, screenHeight);
-  const reference = fitViewport(screen.width, screen.height);
-  const gutter = MOBILE_EXIT.width + MOBILE_EXIT.gap + MOBILE_EXIT.edgeClearance;
-  // Before a native landscape measurement exists, project the measured
-  // portrait long-edge inset onto the landscape short edge.
-  const initialPortraitHeight = Math.max(1, screen.height - Math.max(0, screen.width - width));
-  const availableHeight = portrait && landscapeScale === undefined
-    ? Math.min(height, initialPortraitHeight)
-    : height;
+  const available = landscapeDimensions(width, height);
+  const referenceSize = nativeViewport ?? available;
+  const reference = fitViewport(referenceSize.width, referenceSize.height);
+  const minimumGutter = MOBILE_EXIT.minimumWidth + MOBILE_EXIT.minimumGap + MOBILE_EXIT.edgeClearance;
+  const usableWidth = Math.min(available.width, referenceSize.width);
   const scale = Math.min(
     reference.scale,
-    Math.max(1, width - 2 * gutter) / reference.logicalWidth,
-    Math.max(1, availableHeight - 32) / reference.logicalHeight,
-    portrait ? landscapeScale ?? 1 : 1,
+    Math.max(1, usableWidth - 2 * minimumGutter) / reference.logicalWidth,
+    Math.max(1, available.height - 32) / reference.logicalHeight,
   );
+  const renderedWidth = reference.logicalWidth * scale;
+  const gutter = (usableWidth - renderedWidth) / 2;
+  const gap = Math.min(MOBILE_EXIT.maximumGap, Math.max(MOBILE_EXIT.minimumGap,
+    gutter - MOBILE_EXIT.minimumWidth - MOBILE_EXIT.edgeClearance));
   return {
     ...reference,
     scale,
-    modalScale: fitViewport(width, height).modalScale,
-    renderedWidth: reference.logicalWidth * scale,
+    modalScale: fitViewport(available.width, available.height).modalScale,
+    renderedWidth,
     renderedHeight: reference.logicalHeight * scale,
-    exitHeight: Math.max(24, Math.min(42, screen.height * .08)),
+    exitWidth: Math.min(MOBILE_EXIT.maximumWidth, Math.max(1, gutter - gap - MOBILE_EXIT.edgeClearance)),
+    exitGap: gap,
+    exitHeight: Math.max(24, Math.min(42, referenceSize.height * .08)),
   };
 }

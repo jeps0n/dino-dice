@@ -63,15 +63,16 @@ def mobile_page(browser, size, ua=ANDROID, setup=""):
 def check_fit(page, width, height):
     page.set_viewport_size({"width": width, "height": height})
     page.wait_for_function("""() => {
-      const w = Math.max(screen.width, screen.height);
-      const h = Math.min(screen.width, screen.height);
+      const safe = document.querySelector('.mobile-safe-area');
+      const w = safe.clientWidth;
+      const h = safe.clientHeight;
       const availableWidth = Math.min(1580, w * (w < 1100 ? .94 : .88));
       const availableHeight = Math.min(1013, h - 32);
       const referenceScale = Math.min(1, availableWidth / 1100, availableHeight / 730);
       const logicalWidth = Math.min(1580, availableWidth / referenceScale);
       const logicalHeight = Math.min(1013, availableHeight / referenceScale);
       const env = document.querySelector('.environment');
-      const scale = Math.min(referenceScale, (env.clientWidth - 112) / logicalWidth,
+      const scale = Math.min(referenceScale, (env.clientWidth - 64) / logicalWidth,
                              (env.clientHeight - 32) / logicalHeight);
       const r = document.querySelector('.app-shell').getBoundingClientRect();
       return Math.abs(r.width - logicalWidth * scale) < .5 &&
@@ -84,12 +85,12 @@ def check_fit(page, width, height):
     exit_box = page.locator(".outer-header-actions > .mobile-exit").bounding_box()
     machine = page.locator(".machine").bounding_box()
     assert exit_box and machine
-    assert exit_box["y"] + exit_box["height"] <= machine["y"] + 1
     pocket_box = page.locator(".pocket-access").bounding_box()
     gap = exit_box["x"] - pocket_box["x"] - pocket_box["width"]
     assert gap > 0, "Exit must always be to the right of My Pocket"
-    assert 6 <= gap <= 10
-    assert abs(exit_box["width"] - 44) < 1
+    assert 3.9 <= gap <= 8.1
+    assert 23.9 <= exit_box["width"] <= 44.1
+    assert abs(exit_box["y"] + exit_box["height"]/2 - pocket_box["y"] - pocket_box["height"]/2) < 1
     assert exit_box["x"] >= 0 and exit_box["x"] + exit_box["width"] <= width
     assert abs(pocket_box["x"] + pocket_box["width"] - machine["x"] - machine["width"]) < 1
     assert page.evaluate("""() => {
@@ -381,6 +382,10 @@ def mobile_geometry(browser):
                 "e => getComputedStyle(e).getPropertyValue('--fit-scale')")) <= float(
                 baseline.locator(".environment").evaluate(
                     "e => getComputedStyle(e).getPropertyValue('--fit-scale')"))
+            old_shell = baseline.locator(".app-shell").bounding_box()
+            new_shell = page.locator(".app-shell").bounding_box()
+            if (width - old_shell["width"]) / 2 >= 32:
+                assert all(abs(old_shell[k] - new_shell[k]) < 1 for k in old_shell), (old_shell, new_shell)
             baseline.close()
         assert not errors, errors
         page.close()
@@ -436,7 +441,7 @@ def orientation_flow(browser):
         for expected, measured in zip(reference, actual):
             assert all(abs(a-b) < 1 for a,b in zip(expected, measured)), (orientation, expected, measured)
         pocket, exit = actual[-2:]
-        assert 6 <= exit[0] - pocket[0] - pocket[2] <= 10
+        assert 3.9 <= exit[0] - pocket[0] - pocket[2] <= 8.1
         assert page.evaluate(SESSION_SNAPSHOT) == before
         assert page.evaluate("""() => {
           const r = document.querySelector('.app-shell').getBoundingClientRect();
@@ -498,6 +503,58 @@ def safe_area_flow(browser):
     print("PASS simulated asymmetric safe areas, touch placement, modal centering and touch exit", flush=True)
 
 
+def visible_viewport_flow(browser):
+    page, errors = mobile_page(browser, (874, 402), IPHONE, FALLBACK)
+    page.get_by_role("button", name="PLAY DINO DICE").tap()
+    fund(page)
+    # Emulate a browser bar and asymmetric visible origin without resizing the
+    # layout viewport. The physical browser itself remains outside the DOM.
+    page.evaluate("""() => {
+      const viewport = window.visualViewport;
+      const next = { width: 820, height: 325, offsetTop: 30, offsetLeft: 18 };
+      for (const [key, value] of Object.entries(next))
+        Object.defineProperty(viewport, key, { configurable: true, get: () => value });
+      viewport.dispatchEvent(new Event('resize'));
+    }""")
+    page.wait_for_function("""() => {
+      const r = document.querySelector('.mobile-experience').getBoundingClientRect();
+      return Math.abs(r.left-18)<1 && Math.abs(r.top-30)<1 && Math.abs(r.width-820)<1 && Math.abs(r.height-325)<1;
+    }""")
+    page.evaluate("() => new Promise(r=>requestAnimationFrame(()=>requestAnimationFrame(()=>requestAnimationFrame(r))))")
+    assert page.evaluate("""() => {
+      const safe = document.querySelector('.mobile-safe-area').getBoundingClientRect();
+      const x = document.querySelector('.outer-header-actions > .mobile-exit').getBoundingClientRect();
+      const shell = document.querySelector('.app-shell').getBoundingClientRect();
+      const p = document.querySelector('.pocket-access').getBoundingClientRect();
+      return x.right <= safe.right - 3 && x.left > p.right && x.top >= safe.top &&
+             x.bottom <= safe.bottom && shell.left >= safe.left && shell.right <= safe.right &&
+             shell.top >= safe.top && shell.bottom <= safe.bottom &&
+             !!document.elementFromPoint(x.x+x.width/2,x.y+x.height/2)?.closest('.mobile-exit');
+    }""")
+    page.get_by_role("button", name="My Pocket", exact=True).tap()
+    assert page.locator(".pocket-dialog").evaluate("""e => {
+      const r=e.getBoundingClientRect(), s=document.querySelector('.mobile-safe-area').getBoundingClientRect();
+      return Math.abs(r.left+r.right-s.left-s.right)<2 && Math.abs(r.top+r.bottom-s.top-s.bottom)<2;
+    }""")
+    page.get_by_role("button", name="Close pocket").tap()
+    # A genuine native measurement must be reused when portrait has more room.
+    before = page.locator(".app-shell").bounding_box()
+    # Restore unmodified viewport properties, then rotate once the old native fit is captured.
+    page.set_viewport_size({"width": 402, "height": 874})
+    page.evaluate("""() => {
+      for (const key of ['width','height','offsetTop','offsetLeft']) delete window.visualViewport[key];
+      window.visualViewport.dispatchEvent(new Event('resize'));
+    }""")
+    page.evaluate("() => new Promise(r=>requestAnimationFrame(()=>requestAnimationFrame(()=>requestAnimationFrame(r))))")
+    after = page.locator(".app-shell").bounding_box()
+    assert abs(before["width"]-after["height"])<1 and abs(before["height"]-after["width"])<1, (before,after)
+    page.get_by_role("button", name="Exit game view").tap()
+    page.get_by_role("button", name="RESUME DINO DICE").wait_for()
+    assert not errors, errors
+    page.close()
+    print("PASS measured visible browser area, offset pocket, native-to-portrait fit and touch exit", flush=True)
+
+
 if __name__ == "__main__":
     with sync_playwright() as pw:
         options = {"executable_path": os.environ["CHROMIUM_EXECUTABLE"]} if os.getenv("CHROMIUM_EXECUTABLE") else {}
@@ -511,4 +568,5 @@ if __name__ == "__main__":
         mobile_geometry(browser)
         orientation_flow(browser)
         safe_area_flow(browser)
+        visible_viewport_flow(browser)
         browser.close()
