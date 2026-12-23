@@ -1,5 +1,5 @@
 import { useLayoutEffect, useRef, useState, type CSSProperties, type ReactNode } from 'react';
-import { fitViewport, fitMobileViewport, landscapeDimensions, type LandscapeDimensions } from './viewport';
+import { fitViewport, fitMobileViewport, MOBILE_EXIT } from './viewport';
 
 function currentViewport() {
   return typeof window === 'undefined' ? fitViewport(1440, 900) :
@@ -10,8 +10,7 @@ function currentViewport() {
  * dialogs are siblings of the transformed stage, so their top layer is independent. */
 export function ViewportFrame({ children, overlays, embedded = false }: { children: ReactNode; overlays: ReactNode; embedded?: boolean }) {
   const [fit, setFit] = useState(currentViewport);
-  const [mobileLayout, setMobileLayout] = useState({ pocketScale: fit.modalScale, exitHeight: 32, exitWidth: 24, exitGap: 4 });
-  const nativeViewport = useRef<LandscapeDimensions | undefined>(undefined);
+  const [pocketScale, setPocketScale] = useState(fit.modalScale);
   const environment = useRef<HTMLDivElement>(null);
   useLayoutEffect(() => {
     const element = environment.current;
@@ -21,23 +20,11 @@ export function ViewportFrame({ children, overlays, embedded = false }: { childr
         setFit(currentViewport());
         return;
       }
-      // Read the physical safe area, not the rotating element. During an
-      // orientation change the element can briefly retain its prior dimensions.
-      const available = landscapeDimensions(
-        safeArea?.clientWidth ?? element.clientWidth,
-        safeArea?.clientHeight ?? element.clientHeight,
-      );
-      const portrait = window.matchMedia('(orientation: portrait)').matches;
-      if (!portrait) nativeViewport.current = available;
-      const next = fitMobileViewport(available.width, available.height, nativeViewport.current);
-      setFit(next);
-      const pocketFit = safeArea ? fitViewport(safeArea.clientWidth, safeArea.clientHeight) : next;
-      setMobileLayout({
-        pocketScale: pocketFit.modalScale,
-        exitHeight: next.exitHeight,
-        exitWidth: next.exitWidth,
-        exitGap: next.exitGap,
-      });
+      // Measure the physical safe area, independent of the cabinet transform.
+      const width = safeArea?.clientWidth ?? element.clientWidth;
+      const height = safeArea?.clientHeight ?? element.clientHeight;
+      setFit(fitMobileViewport(width, height));
+      setPocketScale(fitViewport(width, height).modalScale);
     };
     const observer = embedded && element ? new ResizeObserver(resize) : null;
     if (observer && element) observer.observe(element);
@@ -59,10 +46,11 @@ export function ViewportFrame({ children, overlays, embedded = false }: { childr
     '--unit-y': `${fit.logicalHeight / 100}px`,
     '--dialog-scale': fit.modalScale,
     ...(embedded ? {
-      '--pocket-scale': mobileLayout.pocketScale,
-      '--exit-width': `${mobileLayout.exitWidth}px`,
-      '--exit-gap': `${mobileLayout.exitGap}px`,
-      '--exit-height': `${mobileLayout.exitHeight}px`,
+      '--pocket-scale': pocketScale,
+      '--exit-width': `${MOBILE_EXIT.width}px`,
+      '--exit-gap': `${MOBILE_EXIT.gap}px`,
+      '--exit-height': `${MOBILE_EXIT.height}px`,
+      '--exit-icon': `${MOBILE_EXIT.icon}px`,
     } : {}),
   } as CSSProperties;
   return <div className="environment" ref={environment} style={style} onDragStart={event => event.preventDefault()}>

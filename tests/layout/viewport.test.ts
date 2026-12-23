@@ -40,57 +40,50 @@ describe('Single-viewport full-board fit', () => {
 
 describe('One mobile landscape composition', () => {
   it.each([
-    [667, 375], [844, 390], [1024, 768], [1400, 360],
-  ])('uses the same composition in either direction at %i × %i', (width, height) => {
+    [667, 375], [844, 390], [874, 402], [932, 430], [1024, 768], [1400, 360],
+  ])('fits an identical landscape composition when either edge is down at %i × %i', (width, height) => {
     const native = fitMobileViewport(width, height);
-    const portrait = fitMobileViewport(height, width);
-    expect(portrait).toEqual(native);
+    expect(fitMobileViewport(height, width)).toEqual(native);
     const gutter = (width - native.renderedWidth) / 2;
-    expect(gutter + 0.00001).toBeGreaterThanOrEqual(
-      native.exitWidth + native.exitGap + MOBILE_EXIT.edgeClearance,
-    );
-    expect(native.exitWidth).toBeGreaterThanOrEqual(MOBILE_EXIT.minimumWidth - 0.00001);
+    const required = native.scale * (MOBILE_EXIT.width + MOBILE_EXIT.gap + MOBILE_EXIT.edgeClearance);
+    expect(gutter + .00001).toBeGreaterThanOrEqual(required);
     const original = fitViewport(width, height);
     expect(native.logicalWidth).toBe(original.logicalWidth);
     expect(native.logicalHeight).toBe(original.logicalHeight);
+    expect(native.scale).toBeLessThanOrEqual(original.scale);
+    expect(native.renderedHeight).toBeLessThanOrEqual(height);
   });
 
-  it('keeps the original native scale when the exit fits by adapting to the gutter', () => {
-    const native = fitMobileViewport(844, 390);
-    expect(native.scale).toBe(fitViewport(844, 390).scale);
-    expect(native.exitWidth).toBeLessThan(MOBILE_EXIT.maximumWidth);
-  });
-
-  it('reuses an actual native landscape measurement when portrait has extra room', () => {
-    const reference = { width: 844, height: 320 };
-    const native = fitMobileViewport(reference.width, reference.height);
-    const portrait = fitMobileViewport(390, 844, reference);
-    expect(portrait.scale).toBe(native.scale);
-    expect(portrait.logicalWidth).toBe(native.logicalWidth);
-    expect(portrait.logicalHeight).toBe(native.logicalHeight);
-    expect(portrait.exitWidth).toBe(native.exitWidth);
-  });
-
-  it('does not estimate an unmeasured landscape browser bar on portrait-first launch', () => {
-    expect(fitMobileViewport(390, 764)).toEqual(fitMobileViewport(764, 390));
-  });
-
-  it('fits a smaller visible rectangle without altering its logical geometry', () => {
-    const reference = { width: 844, height: 390 };
-    const native = fitMobileViewport(reference.width, reference.height);
-    const smaller = fitMobileViewport(320, 781, reference);
-    expect(smaller.scale).toBeLessThan(native.scale);
-    expect(smaller.logicalWidth).toBe(native.logicalWidth);
-    expect(smaller.logicalHeight).toBe(native.logicalHeight);
-    expect(smaller.renderedWidth / smaller.logicalWidth).toBeCloseTo(smaller.renderedHeight / smaller.logicalHeight);
+  it('keeps the native cabinet scale when there is clearance for the proportional exit', () => {
+    expect(fitMobileViewport(844, 390).scale).toBe(fitViewport(844, 390).scale);
+    expect(fitMobileViewport(874, 402).scale).toBe(fitViewport(874, 402).scale);
   });
 
   it.each([[640, 280], [568, 320], [402, 874], [874, 320]])(
-    'contains the exit in the actual visible rectangle %i × %i', (width, height) => {
+    'fits the same exit geometry in both orientations of a visible rectangle %i × %i', (width, height) => {
       const fit = fitMobileViewport(width, height);
+      expect(fitMobileViewport(height, width)).toEqual(fit);
       const gutter = (Math.max(width, height) - fit.renderedWidth) / 2;
-      expect(gutter + .001).toBeGreaterThanOrEqual(fit.exitWidth + fit.exitGap + MOBILE_EXIT.edgeClearance);
-      expect(fit.renderedHeight).toBeLessThan(Math.min(width, height));
+      expect(gutter + .001).toBeGreaterThanOrEqual(
+        (MOBILE_EXIT.width + MOBILE_EXIT.gap + MOBILE_EXIT.edgeClearance) * fit.scale,
+      );
     },
   );
+
+  it('does not depend on which orientation was displayed before a resize', () => {
+    const first = fitMobileViewport(820, 325);
+    fitMobileViewport(402, 874);
+    expect(fitMobileViewport(325, 820)).toEqual(first);
+    expect(fitMobileViewport(874, 402)).toEqual(fitMobileViewport(402, 874));
+  });
+
+  it('uses the same cabinet scale for every exit dimension', () => {
+    for (const [width, height] of [[667,375], [844,390], [874,402], [320,240]]) {
+      const fit = fitMobileViewport(width, height);
+      expect(fit.renderedWidth / fit.logicalWidth).toBeCloseTo(fit.scale);
+      expect(fit.renderedHeight / fit.logicalHeight).toBeCloseTo(fit.scale);
+      const marginAbove = (height - fit.renderedHeight) / 2;
+      expect(marginAbove + 35 * fit.scale / 2 - MOBILE_EXIT.height * fit.scale / 2).toBeGreaterThanOrEqual(0);
+    }
+  });
 });

@@ -28,6 +28,11 @@
   inset: 0;
 }
 
+/* Composite the landscape surface as a unit at every orientation. */
+.mobile-cabinet {
+  transform: translateZ(0);
+}
+
 .mobile-cabinet[data-visible="false"] {
   visibility: hidden;
   pointer-events: none;
@@ -78,8 +83,8 @@
   flex: none;
   display: grid;
   place-items: center;
-  width: calc(var(--exit-width) / var(--fit-scale));
-  height: var(--exit-logical-height);
+  width: var(--exit-width);
+  height: var(--exit-height);
   padding: 0;
   border: 1px solid var(--secondary-button-edge);
   border-radius: 5px;
@@ -88,20 +93,19 @@
 }
 
 .mobile-exit svg {
-  width: calc(min(19px, var(--exit-width) * .5) / var(--fit-scale));
-  height: calc(min(19px, var(--exit-width) * .5) / var(--fit-scale));
+  width: var(--exit-icon);
+  height: var(--exit-icon);
 }
 
 /* Anchor the exit independently so My Pocket keeps its cabinet alignment. */
 .mobile-cabinet .outer-header-actions {
   position: relative;
-  --exit-logical-height: calc(var(--exit-height) / var(--fit-scale));
 }
 
 .outer-header-actions > .mobile-exit {
   position: absolute;
   top: 50%;
-  left: calc(100% + var(--exit-gap) / var(--fit-scale));
+  left: calc(100% + var(--exit-gap));
   transform: translateY(-50%);
 }
 
@@ -149,7 +153,7 @@
     inset: 50% auto auto 50%;
     width: 100cqh;
     height: 100cqw;
-    transform: translate(-50%, -50%) rotate(-90deg);
+    transform: translate(-50%, -50%) rotate(-90deg) translateZ(0);
   }
 
   /* Native modal dialogs live in the top layer, outside the cabinet transform. */

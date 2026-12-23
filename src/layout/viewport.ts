@@ -22,50 +22,31 @@ export function fitViewport(width: number, height: number) {
   };
 }
 
-/** The exit fits the existing right gutter before any cabinet scale changes. */
+/** Exit geometry is in the same logical units as the cabinet. */
 export const MOBILE_EXIT = {
-  maximumWidth: 44,
-  minimumWidth: 24,
-  maximumGap: 8,
-  minimumGap: 4,
-  edgeClearance: 4,
+  width: 50,
+  height: 64,
+  gap: 12,
+  edgeClearance: 8,
+  icon: 24,
 } as const;
 
 export function landscapeDimensions(width: number, height: number) {
   return { width: Math.max(width, height), height: Math.min(width, height) };
 }
 
-export type LandscapeDimensions = ReturnType<typeof landscapeDimensions>;
-
-/** Use the native landscape fit as the composition. A smaller visible
- * rectangle can reduce the entire composition, but never reshuffle it. */
-export function fitMobileViewport(
-  width: number,
-  height: number,
-  nativeViewport?: LandscapeDimensions,
-) {
+/** Fit the complete landscape composition to the visible rectangle. Rotation
+ * does not participate in sizing; the exit scales with the cabinet. */
+export function fitMobileViewport(width: number, height: number) {
   const available = landscapeDimensions(width, height);
-  const referenceSize = nativeViewport ?? available;
-  const reference = fitViewport(referenceSize.width, referenceSize.height);
-  const minimumGutter = MOBILE_EXIT.minimumWidth + MOBILE_EXIT.minimumGap + MOBILE_EXIT.edgeClearance;
-  const usableWidth = Math.min(available.width, referenceSize.width);
-  const scale = Math.min(
-    reference.scale,
-    Math.max(1, usableWidth - 2 * minimumGutter) / reference.logicalWidth,
-    Math.max(1, available.height - 32) / reference.logicalHeight,
-  );
-  const renderedWidth = reference.logicalWidth * scale;
-  const gutter = (usableWidth - renderedWidth) / 2;
-  const gap = Math.min(MOBILE_EXIT.maximumGap, Math.max(MOBILE_EXIT.minimumGap,
-    gutter - MOBILE_EXIT.minimumWidth - MOBILE_EXIT.edgeClearance));
+  const fit = fitViewport(available.width, available.height);
+  const sideClearance = MOBILE_EXIT.width + MOBILE_EXIT.gap + MOBILE_EXIT.edgeClearance;
+  const scale = Math.min(fit.scale, available.width / (fit.logicalWidth + 2 * sideClearance));
+
   return {
-    ...reference,
+    ...fit,
     scale,
-    modalScale: fitViewport(available.width, available.height).modalScale,
-    renderedWidth,
-    renderedHeight: reference.logicalHeight * scale,
-    exitWidth: Math.min(MOBILE_EXIT.maximumWidth, Math.max(1, gutter - gap - MOBILE_EXIT.edgeClearance)),
-    exitGap: gap,
-    exitHeight: Math.max(24, Math.min(42, referenceSize.height * .08)),
+    renderedWidth: fit.logicalWidth * scale,
+    renderedHeight: fit.logicalHeight * scale,
   };
 }

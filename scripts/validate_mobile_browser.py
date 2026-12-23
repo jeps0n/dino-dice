@@ -2,6 +2,7 @@
 
 Run against the production preview. An optional DINO_DICE_BASELINE_URL enables
 exact cabinet geometry and screenshot comparison with another verified build.
+The orientation pixel check requires Pillow (pip install pillow).
 """
 import os
 import base64
@@ -72,8 +73,7 @@ def check_fit(page, width, height):
       const logicalWidth = Math.min(1580, availableWidth / referenceScale);
       const logicalHeight = Math.min(1013, availableHeight / referenceScale);
       const env = document.querySelector('.environment');
-      const scale = Math.min(referenceScale, (env.clientWidth - 64) / logicalWidth,
-                             (env.clientHeight - 32) / logicalHeight);
+      const scale = Math.min(referenceScale, env.clientWidth / (logicalWidth + 2 * (50 + 12 + 8)));
       const r = document.querySelector('.app-shell').getBoundingClientRect();
       return Math.abs(r.width - logicalWidth * scale) < .5 &&
              Math.abs(r.height - logicalHeight * scale) < .5;
@@ -88,8 +88,11 @@ def check_fit(page, width, height):
     pocket_box = page.locator(".pocket-access").bounding_box()
     gap = exit_box["x"] - pocket_box["x"] - pocket_box["width"]
     assert gap > 0, "Exit must always be to the right of My Pocket"
-    assert 3.9 <= gap <= 8.1
-    assert 23.9 <= exit_box["width"] <= 44.1
+    scale = float(page.locator(".environment").evaluate("e => getComputedStyle(e).getPropertyValue('--fit-scale')"))
+    assert abs(gap - 12 * scale) < .2
+    assert abs(exit_box["width"] - 50 * scale) < .2
+    assert abs(exit_box["height"] - 64 * scale) < .2
+    assert width - exit_box["x"] - exit_box["width"] >= 8 * scale - .2
     assert abs(exit_box["y"] + exit_box["height"]/2 - pocket_box["y"] - pocket_box["height"]/2) < 1
     assert exit_box["x"] >= 0 and exit_box["x"] + exit_box["width"] <= width
     assert abs(pocket_box["x"] + pocket_box["width"] - machine["x"] - machine["width"]) < 1
@@ -384,7 +387,8 @@ def mobile_geometry(browser):
                     "e => getComputedStyle(e).getPropertyValue('--fit-scale')"))
             old_shell = baseline.locator(".app-shell").bounding_box()
             new_shell = page.locator(".app-shell").bounding_box()
-            if (width - old_shell["width"]) / 2 >= 32:
+            if (width - old_shell["width"]) / 2 >= 70 * float(
+                baseline.locator(".environment").evaluate("e => getComputedStyle(e).getPropertyValue('--fit-scale')")):
                 assert all(abs(old_shell[k] - new_shell[k]) < 1 for k in old_shell), (old_shell, new_shell)
             baseline.close()
         assert not errors, errors
@@ -441,7 +445,9 @@ def orientation_flow(browser):
         for expected, measured in zip(reference, actual):
             assert all(abs(a-b) < 1 for a,b in zip(expected, measured)), (orientation, expected, measured)
         pocket, exit = actual[-2:]
-        assert 3.9 <= exit[0] - pocket[0] - pocket[2] <= 8.1
+        scale = exit[2] / 50
+        assert abs(exit[0] - pocket[0] - pocket[2] - 12 * scale) < .2
+        assert abs(exit[3] - 64 * scale) < .2
         assert page.evaluate(SESSION_SNAPSHOT) == before
         assert page.evaluate("""() => {
           const r = document.querySelector('.app-shell').getBoundingClientRect();
@@ -460,6 +466,83 @@ def orientation_flow(browser):
     assert not errors, errors
     page.close()
     print("PASS both landscape edges, both portrait API states, upright pocket and no scroll", flush=True)
+
+
+def orientation_pixels(browser):
+    # Pillow is required only for this full-resolution screenshot comparison.
+    from io import BytesIO
+    from PIL import Image, ImageChops, ImageStat
+
+    for width, height, dpr in ((844, 390, 1), (874, 402, 1), (874, 402, 3)):
+        page, errors = mobile_page(browser, (width, height), IPHONE, FALLBACK)
+        page.get_by_role("button", name="PLAY DINO DICE").click()
+        fund(page)
+        for bet in ("pass", "field", "big-6", "buy-8"):
+            click(page, bet)
+        state = page.evaluate(SESSION_SNAPSHOT)
+        cdp = page.context.new_cdp_session(page)
+        captures = {}
+        geometry = {}
+        for name, angle, w, h in (
+            ("landscapePrimary", 90, width, height),
+            ("landscapeSecondary", 270, width, height),
+            ("portraitPrimary", 0, height, width),
+        ):
+            cdp.send("Emulation.setDeviceMetricsOverride", {
+                "width": w, "height": h, "deviceScaleFactor": dpr, "mobile": True,
+                "screenOrientation": {"type": name, "angle": angle},
+            })
+            page.wait_for_function("s => innerWidth === s[0] && innerHeight === s[1]", arg=[w, h])
+            page.mouse.move(0, 0)
+            page.evaluate("document.activeElement.blur()")
+            page.wait_for_timeout(300)
+            page.evaluate("document.getAnimations().forEach(a => { a.pause(); a.currentTime = 0; })")
+            assert page.evaluate(SESSION_SNAPSHOT) == state
+            geometry[name] = page.evaluate("""() => {
+              const portrait = innerHeight > innerWidth;
+              return [...document.querySelectorAll('.app-shell, .app-shell *')].filter(e => {
+                const r = e.getBoundingClientRect();
+                return r.width > 0 && r.height > 0;
+              }).map(e => {
+                const r = e.getBoundingClientRect();
+                return portrait ? [innerHeight-r.bottom, r.left, r.height, r.width]
+                                : [r.left, r.top, r.width, r.height];
+              });
+            }""")
+            png = cdp.send("Page.captureScreenshot", {"format": "png"})["data"]
+            image = Image.open(BytesIO(base64.b64decode(png))).convert("RGB")
+            # Normalize orientation using only a lossless quarter-turn.
+            if h > w:
+                image = image.transpose(Image.Transpose.ROTATE_270)
+            assert image.size == (width * dpr, height * dpr)
+            captures[name] = image
+
+        pairs = (("landscapePrimary", "landscapeSecondary"),
+                 ("landscapePrimary", "portraitPrimary"),
+                 ("landscapeSecondary", "portraitPrimary"))
+        for first, second in pairs:
+            assert len(geometry[first]) == len(geometry[second])
+            maximum_delta = max(abs(a-b) for r, s in zip(geometry[first], geometry[second])
+                                for a, b in zip(r, s))
+            assert maximum_delta < .05, (first, second, maximum_delta)
+            difference = ImageChops.difference(captures[first], captures[second])
+            r, g, b = difference.split()
+            histogram = ImageChops.lighter(ImageChops.lighter(r, g), b).histogram()
+            total = sum(histogram)
+            changed = total - histogram[0]
+            above_eight = sum(histogram[9:])
+            mean = sum(ImageStat.Stat(difference).mean) / 3
+            print(f"PIXELS {width}x{height} DPR {dpr} {first}/{second}: "
+                  f"{changed}/{total} different ({changed/total:.4%}), "
+                  f"{above_eight} above 8 RGB levels, mean absolute channel delta {mean:.4f}, "
+                  f"max geometry delta {maximum_delta:.5f} CSS px",
+                  flush=True)
+            if first.startswith("landscape") and second.startswith("landscape"):
+                assert changed == 0
+            # Rotation can change browser font/edge rasterization; report every
+            # nonidentical pixel rather than claiming exact visual equality.
+        assert not errors, errors
+        page.close()
 
 
 def safe_area_flow(browser):
@@ -521,12 +604,13 @@ def visible_viewport_flow(browser):
       return Math.abs(r.left-18)<1 && Math.abs(r.top-30)<1 && Math.abs(r.width-820)<1 && Math.abs(r.height-325)<1;
     }""")
     page.evaluate("() => new Promise(r=>requestAnimationFrame(()=>requestAnimationFrame(()=>requestAnimationFrame(r))))")
-    assert page.evaluate("""() => {
+    page.wait_for_function("""() => {
       const safe = document.querySelector('.mobile-safe-area').getBoundingClientRect();
       const x = document.querySelector('.outer-header-actions > .mobile-exit').getBoundingClientRect();
       const shell = document.querySelector('.app-shell').getBoundingClientRect();
       const p = document.querySelector('.pocket-access').getBoundingClientRect();
-      return x.right <= safe.right - 3 && x.left > p.right && x.top >= safe.top &&
+      const scale = Number(getComputedStyle(document.querySelector('.environment')).getPropertyValue('--fit-scale'));
+      return x.right <= safe.right - 8 * scale + .2 && x.left > p.right && x.top >= safe.top &&
              x.bottom <= safe.bottom && shell.left >= safe.left && shell.right <= safe.right &&
              shell.top >= safe.top && shell.bottom <= safe.bottom &&
              !!document.elementFromPoint(x.x+x.width/2,x.y+x.height/2)?.closest('.mobile-exit');
@@ -537,22 +621,38 @@ def visible_viewport_flow(browser):
       return Math.abs(r.left+r.right-s.left-s.right)<2 && Math.abs(r.top+r.bottom-s.top-s.bottom)<2;
     }""")
     page.get_by_role("button", name="Close pocket").tap()
-    # A genuine native measurement must be reused when portrait has more room.
+    # Same drawable rectangle, transposed: no orientation gets a different fit.
     before = page.locator(".app-shell").bounding_box()
-    # Restore unmodified viewport properties, then rotate once the old native fit is captured.
     page.set_viewport_size({"width": 402, "height": 874})
+    page.evaluate("""() => {
+      const viewport = window.visualViewport;
+      const next = {width: 325, height: 820, offsetTop: 18, offsetLeft: 30};
+      for (const [key, value] of Object.entries(next))
+        Object.defineProperty(viewport, key, {configurable: true, get: () => value});
+      viewport.dispatchEvent(new Event('resize'));
+    }""")
+    page.wait_for_function("""previous => {
+      const r = document.querySelector('.app-shell').getBoundingClientRect();
+      return Math.abs(previous.width-r.height)<1 && Math.abs(previous.height-r.width)<1;
+    }""", arg=before)
+    after = page.locator(".app-shell").bounding_box()
+    assert abs(before["width"]-after["height"])<1 and abs(before["height"]-after["width"])<1, (before,after)
+    # A different visible rectangle may scale responsively, not from cached history.
     page.evaluate("""() => {
       for (const key of ['width','height','offsetTop','offsetLeft']) delete window.visualViewport[key];
       window.visualViewport.dispatchEvent(new Event('resize'));
     }""")
-    page.evaluate("() => new Promise(r=>requestAnimationFrame(()=>requestAnimationFrame(()=>requestAnimationFrame(r))))")
-    after = page.locator(".app-shell").bounding_box()
-    assert abs(before["width"]-after["height"])<1 and abs(before["height"]-after["width"])<1, (before,after)
+    page.wait_for_function("""previous => {
+      const r = document.querySelector('.app-shell').getBoundingClientRect();
+      return r.width > previous.width && r.height > previous.height;
+    }""", arg=after)
+    larger = page.locator(".app-shell").bounding_box()
+    assert larger["width"] > after["width"] and larger["height"] > after["height"]
     page.get_by_role("button", name="Exit game view").tap()
     page.get_by_role("button", name="RESUME DINO DICE").wait_for()
     assert not errors, errors
     page.close()
-    print("PASS measured visible browser area, offset pocket, native-to-portrait fit and touch exit", flush=True)
+    print("PASS measured visible browser area, offset pocket, orientation-neutral fit and touch exit", flush=True)
 
 
 if __name__ == "__main__":
@@ -567,6 +667,7 @@ if __name__ == "__main__":
         native_flow(browser)
         mobile_geometry(browser)
         orientation_flow(browser)
+        orientation_pixels(browser)
         safe_area_flow(browser)
         visible_viewport_flow(browser)
         browser.close()
