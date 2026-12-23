@@ -10,7 +10,7 @@ from validate_browser import URL, GEOMETRY, click, fit, fund
 
 BASELINE_URL = os.getenv("DINO_DICE_BASELINE_URL")
 ANDROID = "Mozilla/5.0 (Linux; Android 15; Pixel 8) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/140.0.0.0 Mobile Safari/537.36"
-IPHONE = "Mozilla/5.0 (iPhone; CPU iPhone OS 18_0 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/18.0 Mobile/15E148 Safari/604.1"
+IPHONE = "Mozilla/5.0 (iPhone; CPU iPhone OS 26_0 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/26.0 Mobile/15E148 Safari/604.1"
 SEED = "Math.random = () => 0.7;"
 FALLBACK = """Object.defineProperty(document, 'fullscreenEnabled', {get: () => false});"""
 DENIED = """Object.defineProperty(document, 'fullscreenEnabled', {get: () => true});
@@ -70,9 +70,14 @@ def check_fit(page, width, height):
     assert exit_box and machine
     assert exit_box["y"] + exit_box["height"] <= machine["y"] + 1
     pocket_box = page.locator(".pocket-access").bounding_box()
-    assert 6 <= exit_box["x"] - pocket_box["x"] - pocket_box["width"] <= 10
-    assert abs(exit_box["y"] + exit_box["height"] / 2 - pocket_box["y"] - pocket_box["height"] / 2) < 1
-    assert exit_box["x"] + exit_box["width"] <= machine["x"] + machine["width"] - 3
+    if exit_box["x"] > pocket_box["x"]:
+        gap = exit_box["x"] - pocket_box["x"] - pocket_box["width"]
+    else:
+        gap = pocket_box["x"] - exit_box["x"] - exit_box["width"]
+    assert 6 <= gap <= 10
+    assert abs(exit_box["width"] - 44) < 1
+    assert exit_box["x"] >= 0 and exit_box["x"] + exit_box["width"] <= width
+    assert abs(pocket_box["x"] + pocket_box["width"] - machine["x"] - machine["width"]) < 1
     assert page.evaluate("""() => {
       const exit = document.querySelector('.outer-header-actions > .mobile-exit').getBoundingClientRect();
       return ['.virtual-note', '.pocket-access'].every(selector => {
@@ -83,11 +88,8 @@ def check_fit(page, width, height):
 
 
 def exit_game(page):
-    modal = page.locator("dialog[open] .mobile-exit")
-    if modal.count():
-        modal.click()
-    else:
-        page.locator(".outer-header-actions > .mobile-exit").click()
+    assert not page.locator(".pocket-dialog[open]").count()
+    page.locator(".outer-header-actions > .mobile-exit").click()
     page.get_by_role("button", name="RESUME DINO DICE").wait_for()
     assert not page.locator(".app-shell").is_visible()
     assert not page.locator("dialog[open]").count()
@@ -159,17 +161,32 @@ def fallback_flow(browser):
       return r.height > r.width && r.left >= -1 && r.top >= -1
         && r.right <= innerWidth + 1 && r.bottom <= innerHeight + 1;
     }""")
-    # Stage and resume while the physical viewport is still portrait.
-    # Stage a decision, exit directly from the native modal, then resume it.
+    # The cabinet bottom faces the physical right edge.
+    assert page.evaluate("""() => {
+      const control = document.querySelector('.control-deck').getBoundingClientRect();
+      const upper = document.querySelector('.upper-deck').getBoundingClientRect();
+      return control.left > upper.right;
+    }""")
+    # My Pocket is independently upright and blocks the application's exit.
     page.get_by_role("button", name="My Pocket", exact=True).click()
-    page.get_by_role("button", name="Stage 100 tokens").click()
-    exit_game(page)
-    resume(page)
     pocket = page.locator(".pocket-dialog[open]")
     pocket.wait_for()
+    assert page.get_by_role("button", name="Exit game view").count() == 0
+    assert pocket.evaluate("""e => {
+      const r = e.getBoundingClientRect(), m = new DOMMatrix(getComputedStyle(e).transform);
+      return Math.abs(m.b) < 0.01 && Math.abs(m.c) < 0.01 && m.a > 0 && m.d > 0 &&
+        r.left >= 0 && r.right <= innerWidth && r.top >= 0 && r.bottom <= innerHeight &&
+        getComputedStyle(e, '::backdrop').backgroundColor === 'rgba(10, 16, 20, 0.97)';
+    }""")
+    page.get_by_role("button", name="Stage 100 tokens").click()
+    assert pocket.locator(".staging-row strong").inner_text() == "100"
+    page.set_viewport_size({"width": 844, "height": 390})
+    assert pocket.locator(".staging-row strong").inner_text() == "100"
+    page.set_viewport_size({"width": 390, "height": 844})
     assert pocket.locator(".staging-row strong").inner_text() == "100"
     page.get_by_role("button", name="Add Tokens").click()
     page.get_by_role("button", name="Close pocket").click()
+    assert page.get_by_role("button", name="Exit game view").is_visible()
     for bet in ("pass", "field", "big-6"):
         click(page, bet)
     assert page.locator(".roll").is_enabled()
@@ -198,7 +215,7 @@ def fallback_flow(browser):
     assert page.locator(".game-tokens strong").text_content() == "0.00"
     assert not errors, errors
     page.close()
-    print("PASS portrait launch, fallback, native-dialog exit, staged transfer, odds pause, rotation, resume and fresh refresh", flush=True)
+    print("PASS right-edge portrait fallback, independent pocket, exit hierarchy, staging, odds pause, rotation and resume", flush=True)
 
 
 def denied_flow(browser):
@@ -251,6 +268,40 @@ def portrait_payments(browser):
     print("PASS rotated payout arrival, finalized balance and point puck", flush=True)
 
 
+def portrait_history(browser):
+    page, errors = mobile_page(browser, (402, 874), IPHONE, FALLBACK)
+    page.get_by_role("button", name="PLAY DINO DICE").click()
+    fund(page)
+    for _ in range(3):
+        click(page, "big-6")
+    for index in range(12):
+        page.locator(".roll").click()
+        page.wait_for_function(
+            "count => document.querySelectorAll('.history-card:not(.empty)').length === count",
+            arg=index + 1,
+        )
+    slider = page.get_by_role("slider", name="History position")
+    thumb = page.locator(".history-thumb").bounding_box()
+    rail = slider.bounding_box()
+    assert thumb and rail
+    x = thumb["x"] + thumb["width"] / 2
+    page.mouse.move(x, thumb["y"] + thumb["height"] / 2)
+    page.mouse.down()
+    page.mouse.move(x, rail["y"] - 10, steps=8)
+    page.mouse.up()
+    assert slider.get_attribute("aria-valuenow") == "5"
+    assert page.get_by_text("End of history", exact=True).is_visible()
+    thumb = page.locator(".history-thumb").bounding_box()
+    page.mouse.move(x, thumb["y"] + thumb["height"] / 2)
+    page.mouse.down()
+    page.mouse.move(x, rail["y"] + rail["height"] + 10, steps=8)
+    page.mouse.up()
+    assert slider.get_attribute("aria-valuenow") == "0"
+    assert not errors, errors
+    page.close()
+    print("PASS counterclockwise portrait history drag in both directions", flush=True)
+
+
 def native_flow(browser):
     page, errors = mobile_page(browser, (844, 390))
     page.get_by_role("button", name="PLAY DINO DICE").click()
@@ -263,12 +314,17 @@ def native_flow(browser):
     fund(page)
     click(page, "pass")
     before = page.evaluate(SESSION_SNAPSHOT)
-    # Simulate the user agent's native fullscreen escape, not our X handler.
+    # The browser can still leave native fullscreen independently of our X.
+    page.get_by_role("button", name="My Pocket", exact=True).click()
+    assert not page.get_by_role("button", name="Exit game view").count()
     page.evaluate("document.exitFullscreen()")
     page.get_by_role("button", name="RESUME DINO DICE").wait_for()
     resume(page)
     assert page.evaluate(SESSION_SNAPSHOT) == before
     page.wait_for_function("document.fullscreenElement === document.documentElement")
+    page.locator(".pocket-dialog[open]").wait_for()
+    assert not page.get_by_role("button", name="Exit game view").count()
+    page.get_by_role("button", name="Close pocket").click()
     exit_game(page)
     page.wait_for_function("!document.fullscreenElement")
     assert not errors, errors
@@ -277,7 +333,7 @@ def native_flow(browser):
 
 
 def mobile_geometry(browser):
-    for width, height in [(667, 375), (844, 390), (932, 430), (1024, 768)]:
+    for width, height in [(667, 375), (844, 390), (932, 430), (1024, 768), (1400, 360)]:
         page, errors = mobile_page(browser, (width, height), ANDROID, FALLBACK)
         page.get_by_role("button", name="PLAY DINO DICE").click()
         page.locator(".app-shell").wait_for(state="visible")
@@ -294,10 +350,53 @@ def mobile_geometry(browser):
                 click(baseline, bet)
             fit(baseline, width, height)
             assert baseline.evaluate(GEOMETRY_SNAPSHOT) == page.evaluate(GEOMETRY_SNAPSHOT)
+            assert baseline.locator(".pocket-access").bounding_box() == page.locator(".pocket-access").bounding_box()
             baseline.close()
         assert not errors, errors
         page.close()
         print(f"PASS mobile landscape cabinet geometry {width}x{height}", flush=True)
+
+
+def orientation_flow(browser):
+    page, errors = mobile_page(browser, (402, 874), IPHONE, FALLBACK)
+    page.get_by_role("button", name="PLAY DINO DICE").click()
+    fund(page)
+    click(page, "pass")
+    before = page.evaluate(SESSION_SNAPSHOT)
+    cdp = page.context.new_cdp_session(page)
+    for orientation, angle, width, height in (
+        ("landscapePrimary", 90, 874, 402),
+        ("landscapeSecondary", 270, 874, 402),
+        ("portraitSecondary", 180, 402, 874),
+        ("portraitPrimary", 0, 402, 874),
+    ):
+        cdp.send("Emulation.setDeviceMetricsOverride", {
+            "width": width, "height": height, "deviceScaleFactor": 1, "mobile": True,
+            "screenOrientation": {"type": orientation, "angle": angle},
+        })
+        page.wait_for_function("size => innerWidth === size[0] && innerHeight === size[1]", arg=[width, height])
+        page.wait_for_function("""portrait => {
+          const r = document.querySelector('.app-shell').getBoundingClientRect();
+          return (r.height > r.width) === portrait;
+        }""", arg=height > width)
+        assert page.evaluate(SESSION_SNAPSHOT) == before
+        assert page.evaluate("""() => {
+          const r = document.querySelector('.app-shell').getBoundingClientRect();
+          window.scrollTo(10, 10);
+          return r.left >= -1 && r.top >= -1 && r.right <= innerWidth + 1 &&
+            r.bottom <= innerHeight + 1 && scrollX === 0 && scrollY === 0;
+        }""")
+        page.get_by_role("button", name="My Pocket", exact=True).click()
+        assert page.locator(".pocket-dialog").evaluate("""e => {
+          const m = new DOMMatrix(getComputedStyle(e).transform), r = e.getBoundingClientRect();
+          return Math.abs(m.b) < .01 && Math.abs(m.c) < .01 && m.a > 0 && m.d > 0 &&
+            r.left >= 0 && r.top >= 0 && r.right <= innerWidth && r.bottom <= innerHeight;
+        }""")
+        page.get_by_role("button", name="Close pocket").click()
+        assert page.evaluate(SESSION_SNAPSHOT) == before
+    assert not errors, errors
+    page.close()
+    print("PASS both landscape edges, both portrait API states, upright pocket and no scroll", flush=True)
 
 
 def safe_area_flow(browser):
@@ -333,8 +432,9 @@ def safe_area_flow(browser):
       return Math.abs((safe.left + safe.right) / 2 - (modal.left + modal.right) / 2) < 1
         && Math.abs((safe.top + safe.bottom) / 2 - (modal.top + modal.bottom) / 2) < 1;
     }""")
-    page.locator("dialog[open] .mobile-exit").tap()
-    page.get_by_role("button", name="RESUME DINO DICE").wait_for()
+    assert page.get_by_role("button", name="Exit game view").count() == 0
+    page.get_by_role("button", name="Close pocket").tap()
+    exit_game(page)
     assert not errors, errors
     page.close()
     print("PASS simulated asymmetric safe areas, touch placement, modal centering and touch exit", flush=True)
@@ -348,7 +448,9 @@ if __name__ == "__main__":
         fallback_flow(browser)
         denied_flow(browser)
         portrait_payments(browser)
+        portrait_history(browser)
         native_flow(browser)
         mobile_geometry(browser)
+        orientation_flow(browser)
         safe_area_flow(browser)
         browser.close()

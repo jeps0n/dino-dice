@@ -1,5 +1,5 @@
 import { useLayoutEffect, useRef, useState, type CSSProperties, type ReactNode } from 'react';
-import { fitViewport } from './viewport';
+import { fitViewport, mobileExitSide, MOBILE_EXIT } from './viewport';
 
 function currentViewport() {
   return typeof window === 'undefined' ? fitViewport(1440, 900) :
@@ -10,14 +10,27 @@ function currentViewport() {
  * dialogs are siblings of the transformed stage, so their top layer is independent. */
 export function ViewportFrame({ children, overlays, embedded = false }: { children: ReactNode; overlays: ReactNode; embedded?: boolean }) {
   const [fit, setFit] = useState(currentViewport);
+  const [mobileLayout, setMobileLayout] = useState({ pocketScale: fit.modalScale, exitSide: 'left' as 'left' | 'right' });
   const environment = useRef<HTMLDivElement>(null);
   useLayoutEffect(() => {
     const element = environment.current;
-    const resize = () => setFit(embedded && element
-      ? fitViewport(element.clientWidth, element.clientHeight)
-      : currentViewport());
+    const safeArea = embedded ? element?.closest<HTMLElement>('.mobile-safe-area') : null;
+    const resize = () => {
+      if (!embedded || !element) {
+        setFit(currentViewport());
+        return;
+      }
+      const next = fitViewport(element.clientWidth, element.clientHeight);
+      setFit(next);
+      const pocketFit = safeArea ? fitViewport(safeArea.clientWidth, safeArea.clientHeight) : next;
+      setMobileLayout({
+        pocketScale: pocketFit.modalScale,
+        exitSide: mobileExitSide(element.clientWidth, next.renderedWidth),
+      });
+    };
     const observer = embedded && element ? new ResizeObserver(resize) : null;
     if (observer && element) observer.observe(element);
+    if (observer && safeArea) observer.observe(safeArea);
     resize();
     window.addEventListener('resize', resize);
     return () => {
@@ -34,8 +47,13 @@ export function ViewportFrame({ children, overlays, embedded = false }: { childr
     '--unit-x': `${fit.logicalWidth / 100}px`,
     '--unit-y': `${fit.logicalHeight / 100}px`,
     '--dialog-scale': fit.modalScale,
+    ...(embedded ? {
+      '--pocket-scale': mobileLayout.pocketScale,
+      '--exit-width': `${MOBILE_EXIT.width}px`,
+      '--exit-gap': `${MOBILE_EXIT.gap}px`,
+    } : {}),
   } as CSSProperties;
-  return <div className="environment" ref={environment} style={style} onDragStart={event => event.preventDefault()}>
+  return <div className="environment" data-exit-side={embedded ? mobileLayout.exitSide : undefined} ref={environment} style={style} onDragStart={event => event.preventDefault()}>
     <div className="viewport-frame"><div className="app-shell">{children}</div></div>
     {overlays}
   </div>;

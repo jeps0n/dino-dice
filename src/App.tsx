@@ -104,7 +104,7 @@ export function App({ active = true, embedded = false }: { active?: boolean; emb
           >
             My Pocket
           </button>
-          {embedded && <MobileExit />}
+          {embedded && !pocketOpen && <MobileExit />}
         </div>
       </div>
       <div className="machine">

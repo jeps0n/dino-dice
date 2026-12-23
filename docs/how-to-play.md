@@ -19,7 +19,9 @@ Load your tokens, choose your wagers and roll the dice.
 3. Pick a wager token (1, 5, 25, 100 or 500) and tap a betting area to place it.
 4. Place at least **3 working tokens** (see exceptions below), then select **ROLL**.
 
-On mobile, select **PLAY DINO DICE** to enter landscape play. Fullscreen and orientation locking are used where supported; otherwise the cabinet fits the browser viewport in landscape. Turn your device to either landscape edge. X exits mobile play; **RESUME DINO DICE** restores the session. Refreshing starts a new game.
+On mobile, select **PLAY DINO DICE** to enter landscape play. Hold the phone with either landscape edge down. If orientation locking is unavailable, the table also displays sideways in portrait, with its bottom toward the phone’s right edge. My Pocket stays upright in the browser viewport; close it before using the game’s X to return to the launch screen. **RESUME DINO DICE** restores the session. Refreshing starts a new game.
+
+Fullscreen is requested where supported. On iPhone, Safari may retain its browser controls. For an optional app-like view on iOS 26, use Safari’s Share menu, **Add to Home Screen**, then **Open as Web App**. No installation is required to play in the browser.
 
 When both Game Tokens and committed wagers reach zero, the table stays open for 30 seconds after play, with a final 10-second warning. Open My Pocket to pause the countdown or add tokens to continue.
 

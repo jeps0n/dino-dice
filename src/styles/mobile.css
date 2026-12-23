@@ -78,7 +78,7 @@
   flex: none;
   display: grid;
   place-items: center;
-  width: calc(44px / var(--fit-scale));
+  width: calc(var(--exit-width) / var(--fit-scale));
   height: var(--exit-logical-height);
   padding: 0;
   border: 1px solid var(--secondary-button-edge);
@@ -92,20 +92,37 @@
   height: calc(19px / var(--fit-scale));
 }
 
-/* Preserve the exit's rendered dimensions and align it with My Pocket. */
+/* Anchor the exit independently so My Pocket keeps its cabinet alignment. */
 .mobile-cabinet .outer-header-actions {
+  position: relative;
   --exit-height: clamp(24px, 8cqh, 42px);
   --exit-logical-height: calc(var(--exit-height) / var(--fit-scale));
-  gap: calc(8px / var(--fit-scale));
-  padding-right: calc(4px / var(--fit-scale));
-  transform: translateY(min(0px, calc((47px - var(--exit-logical-height)) / 2)));
 }
 
-/* Keep the exit accessible during modal interactions without affecting dialog geometry. */
+.outer-header-actions > .mobile-exit {
+  position: absolute;
+  top: 50%;
+  right: calc(100% + var(--exit-gap) / var(--fit-scale));
+  /* Keep the complete control above the playing surface even at small scales. */
+  transform: translateY(calc(-50% + min(0px, (47px - var(--exit-logical-height)) / 2)));
+}
+
+[data-exit-side="right"] .outer-header-actions > .mobile-exit {
+  right: auto;
+  left: calc(100% + var(--exit-gap) / var(--fit-scale));
+}
+
+/* Center native dialogs within the physical safe area. */
 .mobile-cabinet dialog {
   top: calc(50% + (var(--mobile-safe-top) - var(--mobile-safe-bottom)) / 2);
   left: calc(50% + (var(--mobile-safe-left) - var(--mobile-safe-right)) / 2);
   overflow: visible;
+}
+
+/* The pocket is independent of the playing surface's orientation and scale. */
+.mobile-cabinet .pocket-dialog {
+  transform: translate(-50%, -50%) scale(var(--pocket-scale));
+  overflow: clip;
 }
 
 .mobile-cabinet .odds-dialog {
@@ -135,7 +152,7 @@
     inset: 50% auto auto 50%;
     width: 100cqh;
     height: 100cqw;
-    transform: translate(-50%, -50%) rotate(90deg);
+    transform: translate(-50%, -50%) rotate(-90deg);
   }
 
   .mobile-cabinet .outer-header-actions {
@@ -143,15 +160,15 @@
   }
 
   /* Native modal dialogs live in the top layer, outside the cabinet transform. */
-  .mobile-cabinet dialog:modal {
-    transform: translate(-50%, -50%) rotate(90deg) scale(var(--dialog-scale, 1));
+  .mobile-cabinet dialog:modal:not(.pocket-dialog) {
+    transform: translate(-50%, -50%) rotate(-90deg) scale(var(--dialog-scale, 1));
   }
 
   body:has(.mobile-cabinet[data-visible="true"]) .payment-layer {
     inset: 50% auto auto 50%;
     width: 100dvh;
     height: 100vw;
-    transform: translate(-50%, -50%) rotate(90deg);
+    transform: translate(-50%, -50%) rotate(-90deg);
   }
 }
 

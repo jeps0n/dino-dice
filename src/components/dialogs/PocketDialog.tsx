@@ -1,7 +1,6 @@
 import { formatTokenAmount } from '../../game/tokens';
 import { CloseButton } from './CloseButton';
 import { useModalVisibility } from './useModalVisibility';
-import { MobileExit } from '../../mobile/MobileExit';
 import { useEffect, useRef, useState } from 'react';
 import { hasLockedWagers } from '../../game/wagerRemoval';
 import { HOUSE_RULES } from '../../game/gameConfig';
@@ -52,7 +51,6 @@ export function PocketDialog({ state, open, active = true, onInsert, onPocket, o
 
   return (
     <dialog ref={ref} className="pocket-dialog" onCancel={event => { event.preventDefault(); close(); }} aria-labelledby="pocket-title">
-      <MobileExit inDialog />
       <div className="dialog-heading">
         <h2 id="pocket-title">My Pocket</h2>
         <div className="pocket-header-actions">

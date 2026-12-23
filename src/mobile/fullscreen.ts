@@ -6,7 +6,7 @@ type LockableOrientation = ScreenOrientation & {
 export async function requestFullscreen(): Promise<boolean> {
   if (!document.fullscreenEnabled || !document.documentElement.requestFullscreen) return false;
   try {
-    await document.documentElement.requestFullscreen();
+    await document.documentElement.requestFullscreen({ navigationUI: 'hide' });
     return document.fullscreenElement === document.documentElement;
   } catch {
     return false;

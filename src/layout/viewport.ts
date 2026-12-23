@@ -21,3 +21,16 @@ export function fitViewport(width: number, height: number) {
     renderedWidth: logicalWidth * scale, renderedHeight: logicalHeight * scale,
   };
 }
+
+/** Keep the exit outside the pocket's layout. Use the right gutter when it
+ * accommodates the control, its gap and edge clearance; otherwise use the left. */
+export const MOBILE_EXIT = {
+  width: 44,
+  gap: 8,
+  edgeClearance: 4,
+} as const;
+
+export function mobileExitSide(availableWidth: number, renderedWidth: number): 'left' | 'right' {
+  const gutter = (availableWidth - renderedWidth) / 2;
+  return gutter >= MOBILE_EXIT.width + MOBILE_EXIT.gap + MOBILE_EXIT.edgeClearance ? 'right' : 'left';
+}

@@ -19,6 +19,7 @@ describe('Optional fullscreen and orientation capabilities', () => {
     vi.stubGlobal('document', doc);
     expect(await requestFullscreen()).toBe(true);
     expect(doc.documentElement.requestFullscreen).toHaveBeenCalledOnce();
+    expect(doc.documentElement.requestFullscreen).toHaveBeenCalledWith({ navigationUI: 'hide' });
   });
 
   it('falls back after a rejected request', async () => {

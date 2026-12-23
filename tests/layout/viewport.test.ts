@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { fitViewport, VIEWPORT } from '../../src/layout/viewport';
+import { fitViewport, mobileExitSide, VIEWPORT } from '../../src/layout/viewport';
 
 const VIEWPORTS = [
   [1920, 1149], [1920, 928], [1920, 1080], [1440, 900], [1366, 768],
@@ -35,5 +35,21 @@ describe('Single-viewport full-board fit', () => {
           throw new Error(`Containment failure at ${width}×${height}`);
       }
     }
+  });
+});
+
+describe('Independent mobile header exit', () => {
+  it.each([
+    [667, 375, 'left'],
+    [844, 390, 'left'],
+    [1024, 768, 'left'],
+    [1400, 360, 'right'],
+  ] as const)('preserves the pocket alignment at %i × %i', (width, height, side) => {
+    expect(mobileExitSide(width, fitViewport(width, height).renderedWidth)).toBe(side);
+  });
+
+  it('requires the full control, gap and edge clearance', () => {
+    expect(mobileExitSide(900, 788)).toBe('right');
+    expect(mobileExitSide(900, 790)).toBe('left');
   });
 });

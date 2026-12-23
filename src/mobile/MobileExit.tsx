@@ -2,8 +2,8 @@ import { createContext, useContext } from 'react';
 
 export const MobileExitContext = createContext<(() => void) | null>(null);
 
-/** Native dialogs need their own exit control because the page is inert while
- * a modal occupies the top layer. Desktop dialogs render no extra control. */
+/** Exit mobile play. Developer dialogs may expose this action in the top layer;
+ * player dialogs must be closed before exiting through the cabinet. */
 export function MobileExit({ inDialog = false }: { inDialog?: boolean }) {
   const exit = useContext(MobileExitContext);
   if (!exit) return null;
