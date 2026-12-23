@@ -1,5 +1,5 @@
 import { useLayoutEffect, useRef, useState, type CSSProperties, type ReactNode } from 'react';
-import { fitViewport, mobileExitSide, MOBILE_EXIT } from './viewport';
+import { fitViewport, fitMobileViewport, landscapeDimensions, MOBILE_EXIT } from './viewport';
 
 function currentViewport() {
   return typeof window === 'undefined' ? fitViewport(1440, 900) :
@@ -10,7 +10,8 @@ function currentViewport() {
  * dialogs are siblings of the transformed stage, so their top layer is independent. */
 export function ViewportFrame({ children, overlays, embedded = false }: { children: ReactNode; overlays: ReactNode; embedded?: boolean }) {
   const [fit, setFit] = useState(currentViewport);
-  const [mobileLayout, setMobileLayout] = useState({ pocketScale: fit.modalScale, exitSide: 'left' as 'left' | 'right' });
+  const [mobileLayout, setMobileLayout] = useState({ pocketScale: fit.modalScale, exitHeight: 32 });
+  const landscapeFit = useRef<{ screenKey: string; scale: number } | null>(null);
   const environment = useRef<HTMLDivElement>(null);
   useLayoutEffect(() => {
     const element = environment.current;
@@ -20,12 +21,28 @@ export function ViewportFrame({ children, overlays, embedded = false }: { childr
         setFit(currentViewport());
         return;
       }
-      const next = fitViewport(element.clientWidth, element.clientHeight);
+      // Read the physical safe area, not the rotating element. During an
+      // orientation change the element can briefly retain its prior dimensions.
+      const available = landscapeDimensions(
+        safeArea?.clientWidth ?? element.clientWidth,
+        safeArea?.clientHeight ?? element.clientHeight,
+      );
+      const screen = landscapeDimensions(window.screen.width, window.screen.height);
+      const screenKey = `${screen.width}:${screen.height}`;
+      const portrait = window.matchMedia('(orientation: portrait)').matches;
+      const lastLandscape = landscapeFit.current?.screenKey === screenKey
+        ? landscapeFit.current.scale
+        : undefined;
+      const next = fitMobileViewport(
+        available.width, available.height, screen.width, screen.height,
+        portrait, lastLandscape,
+      );
+      if (!portrait) landscapeFit.current = { screenKey, scale: next.scale };
       setFit(next);
       const pocketFit = safeArea ? fitViewport(safeArea.clientWidth, safeArea.clientHeight) : next;
       setMobileLayout({
         pocketScale: pocketFit.modalScale,
-        exitSide: mobileExitSide(element.clientWidth, next.renderedWidth),
+        exitHeight: next.exitHeight,
       });
     };
     const observer = embedded && element ? new ResizeObserver(resize) : null;
@@ -51,9 +68,10 @@ export function ViewportFrame({ children, overlays, embedded = false }: { childr
       '--pocket-scale': mobileLayout.pocketScale,
       '--exit-width': `${MOBILE_EXIT.width}px`,
       '--exit-gap': `${MOBILE_EXIT.gap}px`,
+      '--exit-height': `${mobileLayout.exitHeight}px`,
     } : {}),
   } as CSSProperties;
-  return <div className="environment" data-exit-side={embedded ? mobileLayout.exitSide : undefined} ref={environment} style={style} onDragStart={event => event.preventDefault()}>
+  return <div className="environment" ref={environment} style={style} onDragStart={event => event.preventDefault()}>
     <div className="viewport-frame"><div className="app-shell">{children}</div></div>
     {overlays}
   </div>;

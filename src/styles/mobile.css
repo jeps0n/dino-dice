@@ -95,21 +95,15 @@
 /* Anchor the exit independently so My Pocket keeps its cabinet alignment. */
 .mobile-cabinet .outer-header-actions {
   position: relative;
-  --exit-height: clamp(24px, 8cqh, 42px);
   --exit-logical-height: calc(var(--exit-height) / var(--fit-scale));
 }
 
 .outer-header-actions > .mobile-exit {
   position: absolute;
   top: 50%;
-  right: calc(100% + var(--exit-gap) / var(--fit-scale));
+  left: calc(100% + var(--exit-gap) / var(--fit-scale));
   /* Keep the complete control above the playing surface even at small scales. */
   transform: translateY(calc(-50% + min(0px, (47px - var(--exit-logical-height)) / 2)));
-}
-
-[data-exit-side="right"] .outer-header-actions > .mobile-exit {
-  right: auto;
-  left: calc(100% + var(--exit-gap) / var(--fit-scale));
 }
 
 /* Center native dialogs within the physical safe area. */
@@ -153,10 +147,6 @@
     width: 100cqh;
     height: 100cqw;
     transform: translate(-50%, -50%) rotate(-90deg);
-  }
-
-  .mobile-cabinet .outer-header-actions {
-    --exit-height: clamp(24px, 8cqw, 42px);
   }
 
   /* Native modal dialogs live in the top layer, outside the cabinet transform. */

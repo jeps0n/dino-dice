@@ -22,15 +22,48 @@ export function fitViewport(width: number, height: number) {
   };
 }
 
-/** Keep the exit outside the pocket's layout. Use the right gutter when it
- * accommodates the control, its gap and edge clearance; otherwise use the left. */
+/** The exit occupies the right gutter, not the cabinet header layout. */
 export const MOBILE_EXIT = {
   width: 44,
   gap: 8,
   edgeClearance: 4,
 } as const;
 
-export function mobileExitSide(availableWidth: number, renderedWidth: number): 'left' | 'right' {
-  const gutter = (availableWidth - renderedWidth) / 2;
-  return gutter >= MOBILE_EXIT.width + MOBILE_EXIT.gap + MOBILE_EXIT.edgeClearance ? 'right' : 'left';
+export function landscapeDimensions(width: number, height: number) {
+  return { width: Math.max(width, height), height: Math.min(width, height) };
+}
+
+/** Keep one landscape composition even when browser chrome or safe areas
+ * change the available rectangle. Only the uniform scale may decrease. */
+export function fitMobileViewport(
+  width: number,
+  height: number,
+  screenWidth: number,
+  screenHeight: number,
+  portrait: boolean,
+  landscapeScale?: number,
+) {
+  const screen = landscapeDimensions(screenWidth, screenHeight);
+  const reference = fitViewport(screen.width, screen.height);
+  const gutter = MOBILE_EXIT.width + MOBILE_EXIT.gap + MOBILE_EXIT.edgeClearance;
+  // Before a native landscape measurement exists, project the measured
+  // portrait long-edge inset onto the landscape short edge.
+  const initialPortraitHeight = Math.max(1, screen.height - Math.max(0, screen.width - width));
+  const availableHeight = portrait && landscapeScale === undefined
+    ? Math.min(height, initialPortraitHeight)
+    : height;
+  const scale = Math.min(
+    reference.scale,
+    Math.max(1, width - 2 * gutter) / reference.logicalWidth,
+    Math.max(1, availableHeight - 32) / reference.logicalHeight,
+    portrait ? landscapeScale ?? 1 : 1,
+  );
+  return {
+    ...reference,
+    scale,
+    modalScale: fitViewport(width, height).modalScale,
+    renderedWidth: reference.logicalWidth * scale,
+    renderedHeight: reference.logicalHeight * scale,
+    exitHeight: Math.max(24, Math.min(42, screen.height * .08)),
+  };
 }

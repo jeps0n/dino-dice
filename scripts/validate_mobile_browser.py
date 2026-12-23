@@ -61,7 +61,23 @@ def mobile_page(browser, size, ua=ANDROID, setup=""):
 
 
 def check_fit(page, width, height):
-    fit(page, width, height)
+    page.set_viewport_size({"width": width, "height": height})
+    page.wait_for_function("""() => {
+      const w = Math.max(screen.width, screen.height);
+      const h = Math.min(screen.width, screen.height);
+      const availableWidth = Math.min(1580, w * (w < 1100 ? .94 : .88));
+      const availableHeight = Math.min(1013, h - 32);
+      const referenceScale = Math.min(1, availableWidth / 1100, availableHeight / 730);
+      const logicalWidth = Math.min(1580, availableWidth / referenceScale);
+      const logicalHeight = Math.min(1013, availableHeight / referenceScale);
+      const env = document.querySelector('.environment');
+      const scale = Math.min(referenceScale, (env.clientWidth - 112) / logicalWidth,
+                             (env.clientHeight - 32) / logicalHeight);
+      const r = document.querySelector('.app-shell').getBoundingClientRect();
+      return Math.abs(r.width - logicalWidth * scale) < .5 &&
+             Math.abs(r.height - logicalHeight * scale) < .5;
+    }""")
+    page.evaluate("() => new Promise(r=>requestAnimationFrame(()=>requestAnimationFrame(()=>requestAnimationFrame(r))))")
     assert page.locator(".app-shell").is_visible()
     assert not page.evaluate(GEOMETRY), page.evaluate(GEOMETRY)
     assert page.evaluate("document.documentElement.scrollHeight <= innerHeight + 1 && document.documentElement.scrollWidth <= innerWidth + 1")
@@ -70,10 +86,8 @@ def check_fit(page, width, height):
     assert exit_box and machine
     assert exit_box["y"] + exit_box["height"] <= machine["y"] + 1
     pocket_box = page.locator(".pocket-access").bounding_box()
-    if exit_box["x"] > pocket_box["x"]:
-        gap = exit_box["x"] - pocket_box["x"] - pocket_box["width"]
-    else:
-        gap = pocket_box["x"] - exit_box["x"] - exit_box["width"]
+    gap = exit_box["x"] - pocket_box["x"] - pocket_box["width"]
+    assert gap > 0, "Exit must always be to the right of My Pocket"
     assert 6 <= gap <= 10
     assert abs(exit_box["width"] - 44) < 1
     assert exit_box["x"] >= 0 and exit_box["x"] + exit_box["width"] <= width
@@ -349,8 +363,24 @@ def mobile_geometry(browser):
             for bet in ("pass", "field", "big-6", "buy-8"):
                 click(baseline, bet)
             fit(baseline, width, height)
-            assert baseline.evaluate(GEOMETRY_SNAPSHOT) == page.evaluate(GEOMETRY_SNAPSHOT)
-            assert baseline.locator(".pocket-access").bounding_box() == page.locator(".pocket-access").bounding_box()
+            # Only uniform cabinet scale may change; logical layout is unchanged.
+            logical_geometry = """() => {
+              const shell = document.querySelector('.app-shell').getBoundingClientRect();
+              const scale = Number(getComputedStyle(document.querySelector('.environment')).getPropertyValue('--fit-scale'));
+              return [...document.querySelectorAll(
+                '.app-shell,.machine,.upper-deck,.surface,.table-main,.control-deck,.outer-header,.bet-zone,.pocket-access'
+              )].map(e => {
+                const r = e.getBoundingClientRect();
+                return [(r.left-shell.left)/scale, (r.top-shell.top)/scale,
+                        r.width/scale, r.height/scale];
+              });
+            }"""
+            for old, new in zip(baseline.evaluate(logical_geometry), page.evaluate(logical_geometry)):
+                assert all(abs(a-b) < 1 for a,b in zip(old,new)), (old,new)
+            assert float(page.locator(".environment").evaluate(
+                "e => getComputedStyle(e).getPropertyValue('--fit-scale')")) <= float(
+                baseline.locator(".environment").evaluate(
+                    "e => getComputedStyle(e).getPropertyValue('--fit-scale')"))
             baseline.close()
         assert not errors, errors
         page.close()
@@ -364,6 +394,23 @@ def orientation_flow(browser):
     click(page, "pass")
     before = page.evaluate(SESSION_SNAPSHOT)
     cdp = page.context.new_cdp_session(page)
+    # Compare rendered bounds in the same landscape coordinate space, relative
+    # to the cabinet. This includes the button outside the cabinet perimeter.
+    snapshot = """() => {
+      const portrait = innerHeight > innerWidth;
+      const rect = selector => {
+        const r = document.querySelector(selector).getBoundingClientRect();
+        return portrait ? [innerHeight-r.bottom, r.left, r.height, r.width]
+                        : [r.left, r.top, r.width, r.height];
+      };
+      const shell = rect('.app-shell');
+      return ['.app-shell', '.machine', '.upper-deck', '.surface', '.control-deck',
+        '.pocket-access', '.outer-header-actions > .mobile-exit'].map(selector => {
+        const r = rect(selector);
+        return [r[0]-shell[0],r[1]-shell[1],r[2],r[3]];
+      });
+    }"""
+    reference = page.evaluate(snapshot)
     for orientation, angle, width, height in (
         ("landscapePrimary", 90, 874, 402),
         ("landscapeSecondary", 270, 874, 402),
@@ -379,6 +426,17 @@ def orientation_flow(browser):
           const r = document.querySelector('.app-shell').getBoundingClientRect();
           return (r.height > r.width) === portrait;
         }""", arg=height > width)
+        page.wait_for_function("""portrait => {
+          const env = document.querySelector('.environment');
+          const safe = document.querySelector('.mobile-safe-area');
+          return Math.abs(env.clientWidth - (portrait ? safe.clientHeight : safe.clientWidth)) <= 1;
+        }""", arg=height > width)
+        page.evaluate("() => new Promise(r=>requestAnimationFrame(()=>requestAnimationFrame(()=>requestAnimationFrame(r))))")
+        actual = page.evaluate(snapshot)
+        for expected, measured in zip(reference, actual):
+            assert all(abs(a-b) < 1 for a,b in zip(expected, measured)), (orientation, expected, measured)
+        pocket, exit = actual[-2:]
+        assert 6 <= exit[0] - pocket[0] - pocket[2] <= 10
         assert page.evaluate(SESSION_SNAPSHOT) == before
         assert page.evaluate("""() => {
           const r = document.querySelector('.app-shell').getBoundingClientRect();
