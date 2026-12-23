@@ -1,5 +1,5 @@
 import { useLayoutEffect, useRef, useState, type CSSProperties, type ReactNode } from 'react';
-import { fitViewport, fitMobileViewport, MOBILE_EXIT } from './viewport';
+import { fitViewport, fitMobileViewport, MOBILE_EXIT, landscapeDimensions, mobileScreenEnvelope, commonMobileEnvelope } from './viewport';
 
 function currentViewport() {
   return typeof window === 'undefined' ? fitViewport(1440, 900) :
@@ -15,6 +15,10 @@ export function ViewportFrame({ children, overlays, embedded = false }: { childr
   useLayoutEffect(() => {
     const element = environment.current;
     const safeArea = embedded ? element?.closest<HTMLElement>('.mobile-safe-area') : null;
+    let common: ReturnType<typeof mobileScreenEnvelope> | undefined;
+    let screenKey = '';
+    let frame = 0;
+    let settle: ReturnType<typeof setTimeout> | undefined;
     const resize = () => {
       if (!embedded || !element) {
         setFit(currentViewport());
@@ -23,16 +27,41 @@ export function ViewportFrame({ children, overlays, embedded = false }: { childr
       // Measure the physical safe area, independent of the cabinet transform.
       const width = safeArea?.clientWidth ?? element.clientWidth;
       const height = safeArea?.clientHeight ?? element.clientHeight;
-      setFit(fitMobileViewport(width, height));
+      const screenSize = landscapeDimensions(window.screen.width || width, window.screen.height || height);
+      const standalone = window.matchMedia('(display-mode: standalone)').matches
+        || (navigator as Navigator & { standalone?: boolean }).standalone === true;
+      const phoneBrowser = /iPhone|iPod/i.test(navigator.userAgent)
+        && !standalone && !document.fullscreenElement;
+      const key = `${screenSize.width}:${screenSize.height}:${phoneBrowser}:${Boolean(document.fullscreenElement)}`;
+      if (screenKey !== key || !common) {
+        screenKey = key;
+        common = mobileScreenEnvelope(screenSize.width, screenSize.height, phoneBrowser);
+      }
+      // Contain the current viewport immediately. Only retain settled geometry,
+      // so an intermediate resize during rotation cannot permanently shrink it.
+      setFit(fitMobileViewport(width, height, common));
+      clearTimeout(settle);
+      settle = setTimeout(() => {
+        if (!common) return;
+        common = commonMobileEnvelope(common, width, height);
+        setFit(fitMobileViewport(width, height, common));
+      }, 180);
       setPocketScale(fitViewport(width, height).modalScale);
     };
-    const observer = embedded && element ? new ResizeObserver(resize) : null;
-    if (observer && element) observer.observe(element);
-    if (observer && safeArea) observer.observe(safeArea);
+    const schedule = () => {
+      cancelAnimationFrame(frame);
+      frame = requestAnimationFrame(resize);
+    };
+    const observer = embedded && element ? new ResizeObserver(schedule) : null;
+    if (observer) observer.observe(safeArea ?? element!);
     resize();
-    window.addEventListener('resize', resize);
+    window.addEventListener('resize', schedule);
+    document.addEventListener('fullscreenchange', schedule);
     return () => {
-      window.removeEventListener('resize', resize);
+      window.removeEventListener('resize', schedule);
+      document.removeEventListener('fullscreenchange', schedule);
+      cancelAnimationFrame(frame);
+      clearTimeout(settle);
       observer?.disconnect();
     };
   }, [embedded]);
@@ -47,9 +76,9 @@ export function ViewportFrame({ children, overlays, embedded = false }: { childr
     '--dialog-scale': fit.modalScale,
     ...(embedded ? {
       '--pocket-scale': pocketScale,
-      '--exit-width': `${MOBILE_EXIT.width}px`,
+      '--exit-size': `${MOBILE_EXIT.size}px`,
       '--exit-gap': `${MOBILE_EXIT.gap}px`,
-      '--exit-height': `${MOBILE_EXIT.height}px`,
+      '--exit-rise': `${MOBILE_EXIT.rise}px`,
       '--exit-icon': `${MOBILE_EXIT.icon}px`,
     } : {}),
   } as CSSProperties;

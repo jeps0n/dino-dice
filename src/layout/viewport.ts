@@ -22,31 +22,73 @@ export function fitViewport(width: number, height: number) {
   };
 }
 
-/** Exit geometry is in the same logical units as the cabinet. */
+/** Mobile has one physical cabinet composition, independent of orientation. */
+export const MOBILE_CABINET = {
+  width: 1580,
+  height: 730,
+  verticalClearance: 32,
+} as const;
+
 export const MOBILE_EXIT = {
-  width: 50,
-  height: 64,
+  size: 64,
   gap: 12,
   edgeClearance: 8,
-  icon: 24,
+  rise: 8,
+  icon: 28,
 } as const;
 
 export function landscapeDimensions(width: number, height: number) {
   return { width: Math.max(width, height), height: Math.min(width, height) };
 }
 
-/** Fit the complete landscape composition to the visible rectangle. Rotation
- * does not participate in sizing; the exit scales with the cabinet. */
-export function fitMobileViewport(width: number, height: number) {
+type Rectangle = ReturnType<typeof landscapeDimensions>;
+
+/** iPhone browser tabs do not expose the unvisited orientation's drawable
+ * rectangle. Reserve room on both axes for the URL/status bars and safe areas.
+ * The allowances cover the measured phone browser composition; actual visible
+ * measurements always constrain the fit further. Fullscreen and standalone
+ * windows do not need the tab chrome allowance. */
+const PHONE_BROWSER_CHROME = { long: 204, short: 80 } as const;
+
+export function mobileScreenEnvelope(width: number, height: number, phoneBrowser: boolean): Rectangle {
+  const screen = landscapeDimensions(width, height);
+  return {
+    width: Math.max(1, screen.width - (phoneBrowser ? PHONE_BROWSER_CHROME.long : 0)),
+    height: Math.max(1, screen.height - (phoneBrowser ? PHONE_BROWSER_CHROME.short : 0)),
+  };
+}
+
+/** Largest uniform scale satisfying every known usable rectangle. The
+ * symmetric gutter keeps the machine centered rather than moving My Pocket. */
+export function fitMobileViewport(width: number, height: number, commonEnvelope?: Rectangle) {
   const available = landscapeDimensions(width, height);
-  const fit = fitViewport(available.width, available.height);
-  const sideClearance = MOBILE_EXIT.width + MOBILE_EXIT.gap + MOBILE_EXIT.edgeClearance;
-  const scale = Math.min(fit.scale, available.width / (fit.logicalWidth + 2 * sideClearance));
+  const sideClearance = MOBILE_EXIT.size + MOBILE_EXIT.gap + MOBILE_EXIT.edgeClearance;
+  const fitWidth = Math.min(available.width, commonEnvelope?.width ?? available.width);
+  const fitHeight = Math.min(available.height, commonEnvelope?.height ?? available.height);
+  const topClearance = MOBILE_EXIT.size / 2 + MOBILE_EXIT.rise - 35 / 2 + MOBILE_EXIT.edgeClearance;
+  const scale = Math.min(
+    1,
+    Math.max(1, fitWidth) / (MOBILE_CABINET.width + 2 * sideClearance),
+    Math.max(1, fitHeight) / (MOBILE_CABINET.height + 2 * topClearance),
+    Math.max(1, fitHeight - MOBILE_CABINET.verticalClearance) / MOBILE_CABINET.height,
+  );
 
   return {
-    ...fit,
+    logicalWidth: MOBILE_CABINET.width,
+    logicalHeight: MOBILE_CABINET.height,
     scale,
-    renderedWidth: fit.logicalWidth * scale,
-    renderedHeight: fit.logicalHeight * scale,
+    modalScale: fitViewport(available.width, available.height).modalScale,
+    renderedWidth: MOBILE_CABINET.width * scale,
+    renderedHeight: MOBILE_CABINET.height * scale,
+  };
+}
+
+/** Intersect the screen envelope with all measured usable rectangles.
+ * Commutative and monotonic: neither a first nor last orientation wins. */
+export function commonMobileEnvelope(envelope: Rectangle, width: number, height: number): Rectangle {
+  const available = landscapeDimensions(width, height);
+  return {
+    width: Math.min(envelope.width, available.width),
+    height: Math.min(envelope.height, available.height),
   };
 }

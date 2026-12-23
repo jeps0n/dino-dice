@@ -83,8 +83,8 @@
   flex: none;
   display: grid;
   place-items: center;
-  width: var(--exit-width);
-  height: var(--exit-height);
+  width: var(--exit-size);
+  height: var(--exit-size);
   padding: 0;
   border: 1px solid var(--secondary-button-edge);
   border-radius: 5px;
@@ -104,7 +104,7 @@
 
 .outer-header-actions > .mobile-exit {
   position: absolute;
-  top: 50%;
+  top: calc(50% - var(--exit-rise));
   left: calc(100% + var(--exit-gap));
   transform: translateY(-50%);
 }

@@ -65,18 +65,12 @@ def check_fit(page, width, height):
     page.set_viewport_size({"width": width, "height": height})
     page.wait_for_function("""() => {
       const safe = document.querySelector('.mobile-safe-area');
-      const w = safe.clientWidth;
-      const h = safe.clientHeight;
-      const availableWidth = Math.min(1580, w * (w < 1100 ? .94 : .88));
-      const availableHeight = Math.min(1013, h - 32);
-      const referenceScale = Math.min(1, availableWidth / 1100, availableHeight / 730);
-      const logicalWidth = Math.min(1580, availableWidth / referenceScale);
-      const logicalHeight = Math.min(1013, availableHeight / referenceScale);
       const env = document.querySelector('.environment');
-      const scale = Math.min(referenceScale, env.clientWidth / (logicalWidth + 2 * (50 + 12 + 8)));
+      const scale = Number(getComputedStyle(env).getPropertyValue('--fit-scale'));
       const r = document.querySelector('.app-shell').getBoundingClientRect();
-      return Math.abs(r.width - logicalWidth * scale) < .5 &&
-             Math.abs(r.height - logicalHeight * scale) < .5;
+      return Math.abs(r.width - 1580 * scale) < .5 &&
+             Math.abs(r.height - 730 * scale) < .5 &&
+             r.width <= safe.clientWidth && r.height <= safe.clientHeight;
     }""")
     page.evaluate("() => new Promise(r=>requestAnimationFrame(()=>requestAnimationFrame(()=>requestAnimationFrame(r))))")
     assert page.locator(".app-shell").is_visible()
@@ -90,10 +84,10 @@ def check_fit(page, width, height):
     assert gap > 0, "Exit must always be to the right of My Pocket"
     scale = float(page.locator(".environment").evaluate("e => getComputedStyle(e).getPropertyValue('--fit-scale')"))
     assert abs(gap - 12 * scale) < .2
-    assert abs(exit_box["width"] - 50 * scale) < .2
+    assert abs(exit_box["width"] - 64 * scale) < .2
     assert abs(exit_box["height"] - 64 * scale) < .2
     assert width - exit_box["x"] - exit_box["width"] >= 8 * scale - .2
-    assert abs(exit_box["y"] + exit_box["height"]/2 - pocket_box["y"] - pocket_box["height"]/2) < 1
+    assert abs(exit_box["y"] + exit_box["height"]/2 - pocket_box["y"] - pocket_box["height"]/2 + 8 * scale) < .2
     assert exit_box["x"] >= 0 and exit_box["x"] + exit_box["width"] <= width
     assert abs(pocket_box["x"] + pocket_box["width"] - machine["x"] - machine["width"]) < 1
     assert page.evaluate("""() => {
@@ -359,38 +353,7 @@ def mobile_geometry(browser):
         for bet in ("pass", "field", "big-6", "buy-8"):
             click(page, bet)
         check_fit(page, width, height)
-        if BASELINE_URL:
-            baseline = browser.new_page(viewport={"width": width, "height": height}, reduced_motion="reduce")
-            baseline.add_init_script(SEED)
-            baseline.goto(BASELINE_URL)
-            fund(baseline)
-            for bet in ("pass", "field", "big-6", "buy-8"):
-                click(baseline, bet)
-            fit(baseline, width, height)
-            # Only uniform cabinet scale may change; logical layout is unchanged.
-            logical_geometry = """() => {
-              const shell = document.querySelector('.app-shell').getBoundingClientRect();
-              const scale = Number(getComputedStyle(document.querySelector('.environment')).getPropertyValue('--fit-scale'));
-              return [...document.querySelectorAll(
-                '.app-shell,.machine,.upper-deck,.surface,.table-main,.control-deck,.outer-header,.bet-zone,.pocket-access'
-              )].map(e => {
-                const r = e.getBoundingClientRect();
-                return [(r.left-shell.left)/scale, (r.top-shell.top)/scale,
-                        r.width/scale, r.height/scale];
-              });
-            }"""
-            for old, new in zip(baseline.evaluate(logical_geometry), page.evaluate(logical_geometry)):
-                assert all(abs(a-b) < 1 for a,b in zip(old,new)), (old,new)
-            assert float(page.locator(".environment").evaluate(
-                "e => getComputedStyle(e).getPropertyValue('--fit-scale')")) <= float(
-                baseline.locator(".environment").evaluate(
-                    "e => getComputedStyle(e).getPropertyValue('--fit-scale')"))
-            old_shell = baseline.locator(".app-shell").bounding_box()
-            new_shell = page.locator(".app-shell").bounding_box()
-            if (width - old_shell["width"]) / 2 >= 70 * float(
-                baseline.locator(".environment").evaluate("e => getComputedStyle(e).getPropertyValue('--fit-scale')")):
-                assert all(abs(old_shell[k] - new_shell[k]) < 1 for k in old_shell), (old_shell, new_shell)
-            baseline.close()
+        assert page.locator(".app-shell").evaluate("e => e.offsetWidth === 1580 && e.offsetHeight === 730")
         assert not errors, errors
         page.close()
         print(f"PASS mobile landscape cabinet geometry {width}x{height}", flush=True)
@@ -428,6 +391,7 @@ def orientation_flow(browser):
     ):
         cdp.send("Emulation.setDeviceMetricsOverride", {
             "width": width, "height": height, "deviceScaleFactor": 1, "mobile": True,
+            "screenWidth": width, "screenHeight": height,
             "screenOrientation": {"type": orientation, "angle": angle},
         })
         page.wait_for_function("size => innerWidth === size[0] && innerHeight === size[1]", arg=[width, height])
@@ -445,9 +409,10 @@ def orientation_flow(browser):
         for expected, measured in zip(reference, actual):
             assert all(abs(a-b) < 1 for a,b in zip(expected, measured)), (orientation, expected, measured)
         pocket, exit = actual[-2:]
-        scale = exit[2] / 50
+        scale = exit[2] / 64
         assert abs(exit[0] - pocket[0] - pocket[2] - 12 * scale) < .2
         assert abs(exit[3] - 64 * scale) < .2
+        assert abs(exit[1]+exit[3]/2-pocket[1]-pocket[3]/2+8*scale) < .2
         assert page.evaluate(SESSION_SNAPSHOT) == before
         assert page.evaluate("""() => {
           const r = document.querySelector('.app-shell').getBoundingClientRect();
@@ -490,6 +455,7 @@ def orientation_pixels(browser):
         ):
             cdp.send("Emulation.setDeviceMetricsOverride", {
                 "width": w, "height": h, "deviceScaleFactor": dpr, "mobile": True,
+                "screenWidth": w, "screenHeight": h,
                 "screenOrientation": {"type": name, "angle": angle},
             })
             page.wait_for_function("s => innerWidth === s[0] && innerHeight === s[1]", arg=[w, h])
@@ -545,6 +511,106 @@ def orientation_pixels(browser):
         page.close()
 
 
+def unequal_phone_pixels(browser):
+    """Replay the physical phone's unequal drawable rectangles at native DPR."""
+    from io import BytesIO
+    from PIL import Image, ImageChops, ImageStat
+
+    width, height = 956, 440
+    # Approximate visible bounds measured from the phone screenshots, in CSS px.
+    cases = [
+        ("landscapePrimary", 90, width, height, 832, 360, 62, 60),
+        ("landscapeSecondary", 270, width, height, 832, 360, 62, 60),
+        ("portraitPrimary", 0, height, width, 440, 753, 0, 61),
+    ]
+    reference = None
+    for first in (0, 2):
+        page, errors = mobile_page(browser, (cases[first][2], cases[first][3]), IPHONE, FALLBACK + """
+          Object.defineProperty(screen, 'width', {get: () => 956});
+          Object.defineProperty(screen, 'height', {get: () => 440});
+        """)
+        cdp = page.context.new_cdp_session(page)
+        captures = []
+        geometry = []
+        for index in ([0,1,2] if first == 0 else [2,0,1]):
+            name, angle, w, h, vw, vh, x, y = cases[index]
+            cdp.send("Emulation.setDeviceMetricsOverride", {
+                "width": w, "height": h, "deviceScaleFactor": 3, "mobile": True,
+                "screenWidth": w, "screenHeight": h,
+                "screenOrientation": {"type": name, "angle": angle},
+            })
+            page.evaluate("""([w,h,x,y]) => {
+              const viewport = visualViewport;
+              for (const [key,value] of Object.entries({width:w,height:h,offsetLeft:x,offsetTop:y}))
+                Object.defineProperty(viewport,key,{configurable:true,get:()=>value});
+              viewport.dispatchEvent(new Event('resize'));
+            }""", [vw,vh,x,y])
+            page.wait_for_timeout(350)
+            if index == first:
+                page.get_by_role("button", name="PLAY DINO DICE").click()
+                fund(page)
+                for bet in ("pass","field","big-6","buy-8"):
+                    click(page,bet)
+                state = page.evaluate(SESSION_SNAPSHOT)
+            page.mouse.move(0,0)
+            page.evaluate("document.activeElement.blur()")
+            page.evaluate("document.getAnimations().forEach(a=>{a.pause();a.currentTime=0})")
+            page.wait_for_timeout(250)
+            assert page.evaluate(SESSION_SNAPSHOT) == state
+            metrics = page.evaluate("""() => {
+              const portrait = innerHeight > innerWidth;
+              const normalize = r => portrait
+                ? [innerHeight-r.bottom,r.left,r.height,r.width]
+                : [r.left,r.top,r.width,r.height];
+              const shell = document.querySelector('.app-shell');
+              const base = normalize(shell.getBoundingClientRect());
+              const exit = document.querySelector('.outer-header-actions > .mobile-exit');
+              const safe = document.querySelector('.mobile-safe-area').getBoundingClientRect();
+              const nodes = [shell,...shell.querySelectorAll('*')].filter(e=>{
+                const r=e.getBoundingClientRect();return r.width>0&&r.height>0;
+              });
+              const contained = [shell,exit].every(e=>{
+                const r=e.getBoundingClientRect();
+                return r.left>=safe.left-.1 && r.top>=safe.top-.1 &&
+                  r.right<=safe.right+.1 && r.bottom<=safe.bottom+.1;
+              });
+              return {base,contained,scale:Number(getComputedStyle(shell).getPropertyValue('--fit-scale')),
+                nodes:nodes.map(e=>{const r=normalize(e.getBoundingClientRect());return [r[0]-base[0],r[1]-base[1],r[2],r[3]];})};
+            }""")
+            assert metrics["contained"]
+            assert abs(metrics["scale"] - 752/1748) < .00001, metrics["scale"]
+            geometry.append(metrics["nodes"])
+            raw = Image.open(BytesIO(base64.b64decode(cdp.send("Page.captureScreenshot", {"format":"png"})["data"]))).convert("RGB")
+            assert raw.size == (w*3,h*3)
+            if h > w:
+                raw = raw.transpose(Image.Transpose.ROTATE_270)
+            # Crop the cabinet plus right exit gutter at full physical resolution.
+            # Translation only: no scaling, interpolation, or distortion.
+            bx,by,bw,bh = metrics["base"]
+            x0 = round(bx*3)
+            y0 = round((by-32*metrics["scale"])*3)
+            cw = round((bw+84*metrics["scale"])*3)
+            ch = round((bh+32*metrics["scale"])*3)
+            # Keep the crop within the screenshot; top padding is the shared X clearance.
+            assert x0>=0 and y0>=0 and x0+cw<=raw.width and y0+ch<=raw.height
+            captures.append((name,raw.crop((x0,y0,x0+cw,y0+ch))))
+        for i in range(1,len(captures)):
+            delta = max(abs(a-b) for r,s in zip(geometry[0],geometry[i]) for a,b in zip(r,s))
+            assert len(geometry[0]) == len(geometry[i]) and delta < .05, delta
+            diff = ImageChops.difference(captures[0][1],captures[i][1])
+            r,g,b = diff.split()
+            hist=ImageChops.lighter(ImageChops.lighter(r,g),b).histogram()
+            total=sum(hist)
+            print(f"UNEQUAL PHONE {captures[0][0]}/{captures[i][0]}: "
+                  f"{total-hist[0]}/{total} differing physical pixels, "
+                  f"mean delta {sum(ImageStat.Stat(diff).mean)/3:.4f}, geometry delta {delta:.5f} CSS px",flush=True)
+        if reference is not None:
+            assert geometry[0] == reference or max(abs(a-b) for r,s in zip(geometry[0],reference) for a,b in zip(r,s)) < .05
+        reference = geometry[0]
+        assert not errors,errors
+        page.close()
+
+
 def safe_area_flow(browser):
     page, errors = mobile_page(browser, (844, 390), IPHONE, FALLBACK)
     page.locator(".mobile-experience").evaluate("""e => {
@@ -587,7 +653,10 @@ def safe_area_flow(browser):
 
 
 def visible_viewport_flow(browser):
-    page, errors = mobile_page(browser, (874, 402), IPHONE, FALLBACK)
+    page, errors = mobile_page(browser, (874, 402), IPHONE, FALLBACK + """
+      Object.defineProperty(screen, 'width', {get: () => 874});
+      Object.defineProperty(screen, 'height', {get: () => 402});
+    """)
     page.get_by_role("button", name="PLAY DINO DICE").tap()
     fund(page)
     # Emulate a browser bar and asymmetric visible origin without resizing the
@@ -637,17 +706,15 @@ def visible_viewport_flow(browser):
     }""", arg=before)
     after = page.locator(".app-shell").bounding_box()
     assert abs(before["width"]-after["height"])<1 and abs(before["height"]-after["width"])<1, (before,after)
-    # A different visible rectangle may scale responsively, not from cached history.
+    # Restoring browser space cannot enlarge the already measured common fit.
+    page.wait_for_timeout(250)
     page.evaluate("""() => {
       for (const key of ['width','height','offsetTop','offsetLeft']) delete window.visualViewport[key];
       window.visualViewport.dispatchEvent(new Event('resize'));
     }""")
-    page.wait_for_function("""previous => {
-      const r = document.querySelector('.app-shell').getBoundingClientRect();
-      return r.width > previous.width && r.height > previous.height;
-    }""", arg=after)
+    page.wait_for_timeout(300)
     larger = page.locator(".app-shell").bounding_box()
-    assert larger["width"] > after["width"] and larger["height"] > after["height"]
+    assert abs(larger["width"]-after["width"])<1 and abs(larger["height"]-after["height"])<1
     page.get_by_role("button", name="Exit game view").tap()
     page.get_by_role("button", name="RESUME DINO DICE").wait_for()
     assert not errors, errors
@@ -668,6 +735,7 @@ if __name__ == "__main__":
         mobile_geometry(browser)
         orientation_flow(browser)
         orientation_pixels(browser)
+        unequal_phone_pixels(browser)
         safe_area_flow(browser)
         visible_viewport_flow(browser)
         browser.close()

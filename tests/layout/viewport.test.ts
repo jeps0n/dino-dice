@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { fitViewport, fitMobileViewport, MOBILE_EXIT, VIEWPORT } from '../../src/layout/viewport';
+import { fitViewport, fitMobileViewport, MOBILE_EXIT, MOBILE_CABINET, VIEWPORT, mobileScreenEnvelope, commonMobileEnvelope } from '../../src/layout/viewport';
 
 const VIEWPORTS = [
   [1920, 1149], [1920, 928], [1920, 1080], [1440, 900], [1366, 768],
@@ -38,52 +38,66 @@ describe('Single-viewport full-board fit', () => {
   });
 });
 
-describe('One mobile landscape composition', () => {
-  it.each([
-    [667, 375], [844, 390], [874, 402], [932, 430], [1024, 768], [1400, 360],
-  ])('fits an identical landscape composition when either edge is down at %i × %i', (width, height) => {
-    const native = fitMobileViewport(width, height);
-    expect(fitMobileViewport(height, width)).toEqual(native);
-    const gutter = (width - native.renderedWidth) / 2;
-    const required = native.scale * (MOBILE_EXIT.width + MOBILE_EXIT.gap + MOBILE_EXIT.edgeClearance);
-    expect(gutter + .00001).toBeGreaterThanOrEqual(required);
-    const original = fitViewport(width, height);
-    expect(native.logicalWidth).toBe(original.logicalWidth);
-    expect(native.logicalHeight).toBe(original.logicalHeight);
-    expect(native.scale).toBeLessThanOrEqual(original.scale);
-    expect(native.renderedHeight).toBeLessThanOrEqual(height);
-  });
-
-  it('keeps the native cabinet scale when there is clearance for the proportional exit', () => {
-    expect(fitMobileViewport(844, 390).scale).toBe(fitViewport(844, 390).scale);
-    expect(fitMobileViewport(874, 402).scale).toBe(fitViewport(874, 402).scale);
-  });
-
-  it.each([[640, 280], [568, 320], [402, 874], [874, 320]])(
-    'fits the same exit geometry in both orientations of a visible rectangle %i × %i', (width, height) => {
+describe('One fixed mobile composition', () => {
+  it.each([[667, 375], [844, 390], [874, 402], [932, 430], [1024, 768], [1400, 360]])(
+    'preserves every logical dimension and square exit at %i × %i', (width, height) => {
       const fit = fitMobileViewport(width, height);
       expect(fitMobileViewport(height, width)).toEqual(fit);
-      const gutter = (Math.max(width, height) - fit.renderedWidth) / 2;
-      expect(gutter + .001).toBeGreaterThanOrEqual(
-        (MOBILE_EXIT.width + MOBILE_EXIT.gap + MOBILE_EXIT.edgeClearance) * fit.scale,
+      expect(fit.logicalWidth).toBe(MOBILE_CABINET.width);
+      expect(fit.logicalHeight).toBe(MOBILE_CABINET.height);
+      const gutter = (width - fit.renderedWidth) / 2;
+      expect(gutter + .000001).toBeGreaterThanOrEqual(
+        fit.scale * (MOBILE_EXIT.size + MOBILE_EXIT.gap + MOBILE_EXIT.edgeClearance),
       );
+      const top = (height - fit.renderedHeight) / 2;
+      expect(top + fit.scale * (35 / 2 - MOBILE_EXIT.rise - MOBILE_EXIT.size / 2))
+        .toBeGreaterThanOrEqual(MOBILE_EXIT.edgeClearance * fit.scale - .000001);
+      expect(fit.renderedHeight).toBeLessThanOrEqual(height);
     },
   );
 
-  it('does not depend on which orientation was displayed before a resize', () => {
-    const first = fitMobileViewport(820, 325);
-    fitMobileViewport(402, 874);
-    expect(fitMobileViewport(325, 820)).toEqual(first);
-    expect(fitMobileViewport(874, 402)).toEqual(fitMobileViewport(402, 874));
+  it('fits all three unequal phone browser rectangles at the same maximum scale', () => {
+    const screen = mobileScreenEnvelope(440, 956, true);
+    expect(screen).toEqual(mobileScreenEnvelope(956, 440, true));
+    const areas = [[832, 360], [832, 360], [440, 753]] as const;
+    const fits = areas.map(([w,h]) => fitMobileViewport(w,h,screen));
+    expect(fits[0]).toEqual(fits[1]);
+    expect(fits[2].scale).toBe(fits[0].scale);
+    expect(fits[2].renderedWidth).toBe(fits[0].renderedWidth);
+    expect(fits[2].renderedHeight).toBe(fits[0].renderedHeight);
+    const requiredWidth = MOBILE_CABINET.width + 2 * (MOBILE_EXIT.size + MOBILE_EXIT.gap + MOBILE_EXIT.edgeClearance);
+    expect(fits[0].scale).toBeCloseTo(screen.width / requiredWidth, 10);
   });
 
-  it('uses the same cabinet scale for every exit dimension', () => {
-    for (const [width, height] of [[667,375], [844,390], [874,402], [320,240]]) {
-      const fit = fitMobileViewport(width, height);
-      expect(fit.renderedWidth / fit.logicalWidth).toBeCloseTo(fit.scale);
-      expect(fit.renderedHeight / fit.logicalHeight).toBeCloseTo(fit.scale);
-      const marginAbove = (height - fit.renderedHeight) / 2;
-      expect(marginAbove + 35 * fit.scale / 2 - MOBILE_EXIT.height * fit.scale / 2).toBeGreaterThanOrEqual(0);
-    }
+  it('uses a symmetric intersection, not first or last orientation priority', () => {
+    const screen = mobileScreenEnvelope(956, 440, false);
+    const first = commonMobileEnvelope(commonMobileEnvelope(screen, 832, 325), 440, 753);
+    const second = commonMobileEnvelope(commonMobileEnvelope(screen, 440, 753), 832, 325);
+    expect(first).toEqual(second);
+    expect(first).toEqual({width:753, height:325});
+    expect(fitMobileViewport(832,325,first).scale).toEqual(fitMobileViewport(440,753,second).scale);
   });
+
+  it('never grows after a larger rectangle if a smaller common bound was measured', () => {
+    const common = commonMobileEnvelope(mobileScreenEnvelope(956,440,false), 820,325);
+    expect(fitMobileViewport(956,440,common).scale).toBe(fitMobileViewport(325,820,common).scale);
+    expect(fitMobileViewport(956,440).scale).toBeGreaterThan(fitMobileViewport(956,440,common).scale);
+  });
+
+  it('does not reserve browser chrome in fullscreen or standalone mode', () => {
+    const full = mobileScreenEnvelope(956,440,false);
+    expect(full).toEqual({width:956,height:440});
+    expect(fitMobileViewport(956,440,full).scale)
+      .toBeGreaterThan(fitMobileViewport(956,440,mobileScreenEnvelope(956,440,true)).scale);
+  });
+
+  it.each([[640, 280], [568, 320], [402, 874], [874, 320]])(
+    'contains the composition at narrow visible dimensions %i × %i', (width,height) => {
+      const fit = fitMobileViewport(width,height);
+      expect(fitMobileViewport(height,width)).toEqual(fit);
+      expect(fit.scale).toBeGreaterThan(0);
+      expect(fit.renderedWidth).toBeLessThanOrEqual(Math.max(width,height));
+      expect(fit.renderedHeight).toBeLessThanOrEqual(Math.min(width,height));
+    },
+  );
 });
