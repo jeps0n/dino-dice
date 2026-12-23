@@ -84,6 +84,7 @@ export function useGameSession() {
 
   return {
     state,
+    oddsPending: odds.pending,
     offer: odds.offer,
     choices: odds.choices,
     finishOdds: odds.finishOdds,

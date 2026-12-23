@@ -23,8 +23,7 @@ dialog {
 }
 
 .pocket-dialog::backdrop {
-  background: #0a1014b8;
-  backdrop-filter: blur(3px);
+  background: rgb(10 16 20 / 97%);
 }
 
 .pocket-dialog {
@@ -198,7 +197,16 @@ dialog {
   text-align: center;
 }
 
-.odds-dialog::backdrop { background: #0a1014a0; }
+/* The odds decision belongs to the playing surface, not the outer cabinet. */
+.odds-veil {
+  position: absolute;
+  inset: var(--cabinet-inset);
+  z-index: 20;
+  border-radius: 6px;
+  background: #0a1014a0;
+}
+
+.odds-dialog { z-index: 40; }
 
 .odds-dialog h2 {
   margin: 0 0 24px;

@@ -1,21 +1,8 @@
-import { useCallback, useEffect, useRef, useState, useSyncExternalStore } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { leaveFullscreen, lockLandscape, requestFullscreen, unlockOrientation } from './fullscreen';
-
-const LANDSCAPE = '(orientation: landscape)';
-
-function landscapeSnapshot(): boolean {
-  return window.matchMedia(LANDSCAPE).matches;
-}
-
-function subscribeLandscape(listener: () => void) {
-  const media = window.matchMedia(LANDSCAPE);
-  media.addEventListener('change', listener);
-  return () => media.removeEventListener('change', listener);
-}
 
 /** Fullscreen is optional; the same launch/exit flow works in a normal viewport. */
 export function useMobilePlayback() {
-  const landscape = useSyncExternalStore(subscribeLandscape, landscapeSnapshot, () => false);
   const [entered, setEntered] = useState(false);
   const [hasPlayed, setHasPlayed] = useState(false);
   const [requesting, setRequesting] = useState(false);
@@ -24,7 +11,7 @@ export function useMobilePlayback() {
   const exiting = useRef(false);
   const nativeFullscreen = useRef(false);
   const attempt = useRef(0);
-  const playing = entered && landscape;
+  const playing = entered;
 
   useEffect(() => {
     if (playing) setHasPlayed(true);
@@ -72,11 +59,12 @@ export function useMobilePlayback() {
     const fullscreen = await requestFullscreen();
     if (attempt.current !== generation) {
       if (fullscreen) await leaveFullscreen();
-    } else if (fullscreen) {
-      nativeFullscreen.current = true;
-      // Locking is best-effort and must not delay a launch or exit.
+    } else {
+      nativeFullscreen.current = fullscreen;
+      // Some installed mobile browsers support locking without fullscreen.
+      // A rejected request leaves the CSS landscape fallback in control.
       void lockLandscape().then(() => {
-        if (!active.current || document.fullscreenElement !== document.documentElement) unlockOrientation();
+        if (!active.current) unlockOrientation();
       });
     }
     pending.current = false;

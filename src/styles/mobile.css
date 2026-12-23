@@ -17,6 +17,7 @@
 
 .mobile-safe-area {
   position: absolute;
+  container-type: size;
   inset: var(--mobile-safe-top) var(--mobile-safe-right)
     var(--mobile-safe-bottom) var(--mobile-safe-left);
 }
@@ -74,15 +75,11 @@
 }
 
 .mobile-exit {
-  position: absolute;
-  top: 2px;
-  left: 50%;
-  transform: translateX(-50%);
-  z-index: 50;
+  flex: none;
   display: grid;
   place-items: center;
-  width: 44px;
-  height: clamp(24px, 8%, 42px);
+  width: calc(44px / var(--fit-scale));
+  height: var(--exit-logical-height);
   padding: 0;
   border: 1px solid var(--secondary-button-edge);
   border-radius: 5px;
@@ -91,23 +88,85 @@
 }
 
 .mobile-exit svg {
-  width: 19px;
-  height: 19px;
+  width: calc(19px / var(--fit-scale));
+  height: calc(19px / var(--fit-scale));
 }
 
-/* Keep the exit reachable while a native modal is displayed, without changing
-   the modal's measured size or moving its existing controls. */
+/* Preserve the exit's rendered dimensions and align it with My Pocket. */
+.mobile-cabinet .outer-header-actions {
+  --exit-height: clamp(24px, 8cqh, 42px);
+  --exit-logical-height: calc(var(--exit-height) / var(--fit-scale));
+  gap: calc(8px / var(--fit-scale));
+  padding-right: calc(4px / var(--fit-scale));
+  transform: translateY(min(0px, calc((47px - var(--exit-logical-height)) / 2)));
+}
+
+/* Keep the exit accessible during modal interactions without affecting dialog geometry. */
 .mobile-cabinet dialog {
   top: calc(50% + (var(--mobile-safe-top) - var(--mobile-safe-bottom)) / 2);
   left: calc(50% + (var(--mobile-safe-left) - var(--mobile-safe-right)) / 2);
   overflow: visible;
 }
 
+.mobile-cabinet .odds-dialog {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+}
+
 .mobile-exit-dialog {
+  position: absolute;
   top: 0;
   left: auto;
   right: calc(100% + 12px);
   width: 42px;
   height: 42px;
   transform: none;
+}
+
+.mobile-exit-dialog svg {
+  width: 19px;
+  height: 19px;
+}
+
+/* Rotate the complete cabinet to support landscape gameplay in portrait viewports. */
+@media (orientation: portrait) {
+  .mobile-cabinet {
+    inset: 50% auto auto 50%;
+    width: 100cqh;
+    height: 100cqw;
+    transform: translate(-50%, -50%) rotate(90deg);
+  }
+
+  .mobile-cabinet .outer-header-actions {
+    --exit-height: clamp(24px, 8cqw, 42px);
+  }
+
+  /* Native modal dialogs live in the top layer, outside the cabinet transform. */
+  .mobile-cabinet dialog:modal {
+    transform: translate(-50%, -50%) rotate(90deg) scale(var(--dialog-scale, 1));
+  }
+
+  body:has(.mobile-cabinet[data-visible="true"]) .payment-layer {
+    inset: 50% auto auto 50%;
+    width: 100dvh;
+    height: 100vw;
+    transform: translate(-50%, -50%) rotate(90deg);
+  }
+}
+
+/* Keep the launch controls together even in very short landscape browsers. */
+@media (orientation: landscape) and (max-height: 280px) {
+  .mobile-launch {
+    display: grid;
+    grid-template-columns: auto minmax(0, max-content);
+    grid-template-rows: repeat(3, max-content);
+    align-content: center;
+    align-items: center;
+    justify-content: center;
+    justify-items: center;
+    gap: 8px 20px;
+  }
+
+  .mobile-launch .dino-egg { grid-row: 1 / 4; }
 }

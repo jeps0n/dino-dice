@@ -18,7 +18,7 @@ export async function lockLandscape(): Promise<void> {
   try {
     await orientation?.lock?.('landscape');
   } catch {
-    // Unsupported orientation locking leaves manual rotation available.
+    // The landscape cabinet remains available without a native lock.
   }
 }
 

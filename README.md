@@ -63,7 +63,7 @@ tests/                # Automated regression tests
 scripts/              # React integrity and browser checks
 ```
 
-Stable wager IDs connect the table to a shared game engine. The entire cabinet scales to fit the viewport without rearranging wager regions or introducing page scrolling. Mobile play uses the same cabinet rather than a second implementation.
+Stable wager IDs connect the table to a shared game engine. The entire cabinet scales to fit the viewport without rearranging wager regions or introducing page scrolling. Mobile play reuses the same desktop cabinet, combining the Fullscreen and Screen Orientation APIs with a CSS-based landscape fallback for browsers that restrict native orientation locking.
 
 ### House settings
 

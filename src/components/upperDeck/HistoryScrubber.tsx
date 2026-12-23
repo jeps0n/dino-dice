@@ -1,3 +1,4 @@
+import { cabinetBounds, cabinetPointerX } from '../../layout/cabinetCoordinates';
 import { useLayoutEffect, useRef, useState, type CSSProperties, type KeyboardEvent, type PointerEvent } from 'react';
 import { HOUSE_RULES } from '../../game/gameConfig';
 import type { RollRecord } from '../../game/history';
@@ -27,19 +28,20 @@ export function HistoryScrubber({ history, index, max, onChange }: Props) {
   }, [history]);
 
   function offsetAt(event: PointerEvent<HTMLDivElement>, grabOffset: number) {
-    const trackRect = event.currentTarget.getBoundingClientRect();
+    const trackRect = cabinetBounds(event.currentTarget);
     return historyOffsetFromPointer(
-      event.clientX - trackRect.left, trackRect.width,
-      thumb.current?.getBoundingClientRect().width ?? 0, grabOffset, max,
+      cabinetPointerX(event.currentTarget, event.clientX, event.clientY) - trackRect.left, trackRect.width,
+      thumb.current ? cabinetBounds(thumb.current).width : 0, grabOffset, max,
     );
   }
 
   function start(event: PointerEvent<HTMLDivElement>) {
     if (!max || !event.isPrimary || event.button !== 0 || !thumb.current) return;
     event.preventDefault();
-    const bounds = thumb.current.getBoundingClientRect();
-    const onThumb = event.clientX >= bounds.left && event.clientX <= bounds.right;
-    const grabOffset = onThumb ? event.clientX - bounds.left : bounds.width / 2;
+    const bounds = cabinetBounds(thumb.current);
+    const pointer = cabinetPointerX(event.currentTarget, event.clientX, event.clientY);
+    const onThumb = pointer >= bounds.left && pointer <= bounds.right;
+    const grabOffset = onThumb ? pointer - bounds.left : bounds.width / 2;
     drag.current = { pointer: event.pointerId, grabOffset };
     event.currentTarget.focus({ preventScroll: true });
     event.currentTarget.setPointerCapture(event.pointerId);

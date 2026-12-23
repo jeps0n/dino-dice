@@ -1,3 +1,4 @@
+import { cabinetBounds } from '../layout/cabinetCoordinates';
 import { createPortal } from 'react-dom';
 import { payoutDiscLabel } from './payoutLabels';
 import { CenteredReadout } from '../components/machine/CenteredReadout';
@@ -17,7 +18,8 @@ export function PayoutTokens({ presentation, elapsed }: Props) {
   if (elapsed >= end) return null;
   const arrival = easeOut(progress(elapsed, PAYMENT_TIMING.arrivalMs));
   const collecting = easeOut(progress(elapsed - start, end - start));
-  const frame = document.querySelector('.app-shell')?.getBoundingClientRect() ?? geometry.frame;
+  const shell = document.querySelector('.app-shell');
+  const frame = shell ? cabinetBounds(shell) : geometry.frame;
   const scale = frame.width / geometry.frame.width;
 
   function chip(key: string, amount: number, position: Position, stake: boolean) {

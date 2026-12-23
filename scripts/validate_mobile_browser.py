@@ -17,7 +17,14 @@ DENIED = """Object.defineProperty(document, 'fullscreenEnabled', {get: () => tru
 Element.prototype.requestFullscreen = function () {
   window.fullscreenRequests = (window.fullscreenRequests || 0) + 1;
   return Promise.reject(new Error('Fullscreen denied'));
-};"""
+};
+Object.defineProperty(screen.orientation, 'lock', {value: async mode => {
+  window.requestedOrientation = mode;
+  throw new Error('Orientation denied');
+}});
+Object.defineProperty(screen.orientation, 'unlock', {value: () => {
+  window.orientationUnlocked = true;
+}});"""
 GEOMETRY_SNAPSHOT = """() => [...document.querySelectorAll(
   '.app-shell,.machine,.upper-deck,.surface,.table-main,.control-deck,.outer-header,.bet-zone,.chip,.puck,.roll'
 )].map(e => {
@@ -46,6 +53,10 @@ def mobile_page(browser, size, ua=ANDROID, setup=""):
     page.get_by_role("button", name="PLAY DINO DICE", exact=True).wait_for()
     assert not page.locator(".app-shell").is_visible()
     assert page.locator(".mobile-launch .dino-egg").inner_html() == page.locator(".brand .dino-egg").inner_html()
+    assert page.evaluate("""() => [...document.querySelector('.mobile-launch').children].every(e => {
+      const r=e.getBoundingClientRect();
+      return r.left >= 0 && r.top >= 0 && r.right <= innerWidth && r.bottom <= innerHeight;
+    })""")
     return page, errors
 
 
@@ -54,12 +65,16 @@ def check_fit(page, width, height):
     assert page.locator(".app-shell").is_visible()
     assert not page.evaluate(GEOMETRY), page.evaluate(GEOMETRY)
     assert page.evaluate("document.documentElement.scrollHeight <= innerHeight + 1 && document.documentElement.scrollWidth <= innerWidth + 1")
-    exit_box = page.locator(".mobile-safe-area > .mobile-exit").bounding_box()
+    exit_box = page.locator(".outer-header-actions > .mobile-exit").bounding_box()
     machine = page.locator(".machine").bounding_box()
     assert exit_box and machine
     assert exit_box["y"] + exit_box["height"] <= machine["y"] + 1
+    pocket_box = page.locator(".pocket-access").bounding_box()
+    assert 6 <= exit_box["x"] - pocket_box["x"] - pocket_box["width"] <= 10
+    assert abs(exit_box["y"] + exit_box["height"] / 2 - pocket_box["y"] - pocket_box["height"] / 2) < 1
+    assert exit_box["x"] + exit_box["width"] <= machine["x"] + machine["width"] - 3
     assert page.evaluate("""() => {
-      const exit = document.querySelector('.mobile-safe-area > .mobile-exit').getBoundingClientRect();
+      const exit = document.querySelector('.outer-header-actions > .mobile-exit').getBoundingClientRect();
       return ['.virtual-note', '.pocket-access'].every(selector => {
         const r = document.querySelector(selector).getBoundingClientRect();
         return exit.right <= r.left || exit.left >= r.right || exit.bottom <= r.top || exit.top >= r.bottom;
@@ -72,7 +87,7 @@ def exit_game(page):
     if modal.count():
         modal.click()
     else:
-        page.locator(".mobile-safe-area > .mobile-exit").click()
+        page.locator(".outer-header-actions > .mobile-exit").click()
     page.get_by_role("button", name="RESUME DINO DICE").wait_for()
     assert not page.locator(".app-shell").is_visible()
     assert not page.locator("dialog[open]").count()
@@ -137,13 +152,14 @@ def desktop_parity(browser):
 def fallback_flow(browser):
     page, errors = mobile_page(browser, (390, 844), IPHONE, FALLBACK)
     page.get_by_role("button", name="PLAY DINO DICE").click()
-    page.get_by_role("heading", name="Rotate to play").wait_for()
-    assert not page.locator(".app-shell").is_visible()
-    page.locator(".mobile-safe-area > .mobile-exit").click()
-    page.get_by_role("button", name="PLAY DINO DICE").click()
-    page.set_viewport_size({"width": 844, "height": 390})
     page.locator(".app-shell").wait_for(state="visible")
-    check_fit(page, 844, 390)
+    assert not page.get_by_role("heading", name="Rotate to play").count()
+    assert page.evaluate("""() => {
+      const r = document.querySelector('.app-shell').getBoundingClientRect();
+      return r.height > r.width && r.left >= -1 && r.top >= -1
+        && r.right <= innerWidth + 1 && r.bottom <= innerHeight + 1;
+    }""")
+    # Stage and resume while the physical viewport is still portrait.
     # Stage a decision, exit directly from the native modal, then resume it.
     page.get_by_role("button", name="My Pocket", exact=True).click()
     page.get_by_role("button", name="Stage 100 tokens").click()
@@ -168,9 +184,8 @@ def fallback_flow(browser):
     page.locator(".odds-dialog[open]").wait_for()
     page.locator(".odds-dialog .no-odds").click()
     assert page.evaluate(SESSION_SNAPSHOT) == before
-    page.set_viewport_size({"width": 390, "height": 844})
-    page.get_by_role("heading", name="Rotate to play").wait_for()
-    assert not page.locator(".app-shell").is_visible()
+    assert not page.get_by_role("heading", name="Rotate to play").count()
+    assert page.locator(".app-shell").is_visible()
     page.set_viewport_size({"width": 844, "height": 390})
     page.locator(".app-shell").wait_for(state="visible")
     assert page.evaluate(SESSION_SNAPSHOT) == before
@@ -191,13 +206,49 @@ def denied_flow(browser):
     page.get_by_role("button", name="PLAY DINO DICE").click()
     page.locator(".app-shell").wait_for(state="visible")
     assert page.evaluate("window.fullscreenRequests") == 1
+    assert page.evaluate("window.requestedOrientation") == "landscape"
     check_fit(page, 852, 393)
     exit_game(page)
+    assert page.evaluate("window.orientationUnlocked")
     resume(page)
     assert page.evaluate("window.fullscreenRequests") == 2
     assert not errors, errors
     page.close()
     print("PASS landscape launch and denied fullscreen fallback", flush=True)
+
+
+def portrait_payments(browser):
+    page, errors = mobile_page(browser, (390, 844), IPHONE, FALLBACK)
+    page.emulate_media(reduced_motion="no-preference")
+    page.get_by_role("button", name="PLAY DINO DICE").click()
+    fund(page)
+    for bet in ("pass", "field", "big-6"):
+        click(page, bet)
+    page.locator(".roll").click()
+    page.locator(".payment-layer").wait_for()
+    page.wait_for_timeout(850)
+    # A 10 pays the FIELD; payout discs must arrive at the physical rotated region.
+    assert page.evaluate("""() => {
+      const zone = document.querySelector('[data-bet="field"]').getBoundingClientRect();
+      return [...document.querySelectorAll('.payment-chip')].every(chip => {
+        const r = chip.getBoundingClientRect();
+        const x = (r.left + r.right) / 2, y = (r.top + r.bottom) / 2;
+        return x >= zone.left && x <= zone.right && y >= zone.top && y <= zone.bottom;
+      });
+    }""")
+    page.locator(".odds-dialog[open]").wait_for()
+    assert page.locator(".last-win strong").inner_text() == "2.00"
+    assert page.locator(".game-tokens strong").inner_text() == "99.00"
+    page.locator(".odds-dialog .no-odds").click()
+    assert page.evaluate("""() => {
+      const p = document.querySelector('.puck').getBoundingClientRect();
+      const a = document.querySelector('[data-puck-anchor="10"]').getBoundingClientRect();
+      return Math.abs((p.left+p.right-a.left-a.right)/2)<1 &&
+        Math.abs((p.top+p.bottom-a.top-a.bottom)/2)<1;
+    }""")
+    assert not errors, errors
+    page.close()
+    print("PASS rotated payout arrival, finalized balance and point puck", flush=True)
 
 
 def native_flow(browser):
@@ -272,7 +323,7 @@ def safe_area_flow(browser):
         return r.left >= safe.left && r.top >= safe.top && r.right <= safe.right && r.bottom <= safe.bottom;
       };
       window.scrollTo(100, 100);
-      return contained('.app-shell') && contained('.mobile-safe-area > .mobile-exit')
+      return contained('.app-shell') && contained('.outer-header-actions > .mobile-exit')
         && scrollX === 0 && scrollY === 0;
     }""")
     page.get_by_role("button", name="My Pocket", exact=True).tap()
@@ -296,6 +347,7 @@ if __name__ == "__main__":
         desktop_parity(browser)
         fallback_flow(browser)
         denied_flow(browser)
+        portrait_payments(browser)
         native_flow(browser)
         mobile_geometry(browser)
         safe_area_flow(browser)

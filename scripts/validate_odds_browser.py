@@ -80,6 +80,28 @@ with sync_playwright() as pw:
     page.keyboard.press("Escape")
     assert balance(page) == before
     assert page.locator('[data-bet="come-9-odds"] .wager-token').count() == 0
+    # The cabinet remains accessible; My Pocket declines the offer without a debit.
+    click(page, "come")
+    roll(page, 2, 3)
+    dialog = offer(page)
+    before = balance(page)
+    assert page.evaluate("""() => {
+      const veil = document.querySelector('.odds-veil').getBoundingClientRect();
+      const machine = document.querySelector('.machine').getBoundingClientRect();
+      const header = document.querySelector('.outer-header').getBoundingClientRect();
+      return veil.left > machine.left && veil.right < machine.right &&
+        veil.top > machine.top && veil.bottom < machine.bottom && header.bottom < veil.top;
+    }""")
+    page.get_by_role("button", name="My Pocket", exact=True).click()
+    assert not page.locator(".odds-dialog[open]").count()
+    pocket = page.locator(".pocket-dialog[open]")
+    pocket.wait_for()
+    assert pocket.evaluate("e => getComputedStyle(e, '::backdrop').backgroundColor") == "rgba(10, 16, 20, 0.97)"
+    page.get_by_role("button", name="Close pocket").click()
+    page.clock.fast_forward(6500)
+    assert not page.locator(".odds-dialog[open]").count()
+    assert balance(page) == before
+    assert page.locator('[data-bet="come-5-odds"] .wager-token').count() == 0
     click(page, "dont-come")
     roll(page, 5, 5)
     dialog = offer(page)

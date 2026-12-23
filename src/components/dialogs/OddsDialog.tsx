@@ -1,6 +1,5 @@
 import { useEffect, useRef } from 'react';
 import { useModalVisibility } from './useModalVisibility';
-import { MobileExit } from '../../mobile/MobileExit';
 import { HOUSE_RULES } from '../../game/gameConfig';
 import { oddsChoices, type OddsOffer } from '../../game/oddsOffers';
 import { wagerLabel } from '../../game/statusMessages';
@@ -19,7 +18,7 @@ export function OddsDialog({ offer, choices, onFinish, active = true }: Props) {
   const settled = useRef(false);
   const currentOffer = useRef<OddsOffer | null>(null);
   const remaining = useRef<number>(HOUSE_RULES.oddsPrompt.timeoutMs);
-  useModalVisibility(ref, active, offer);
+  useModalVisibility(ref, active, offer, false);
 
   function complete(multiplier?: number) {
     if (settled.current) return;
@@ -35,8 +34,16 @@ export function OddsDialog({ offer, choices, onFinish, active = true }: Props) {
     if (!active) return;
     const start = performance.now();
     const timer = window.setTimeout(() => complete(), remaining.current);
+    // Unlike a native modal, this scoped dialog needs its own Escape handling.
+    function cancel(event: KeyboardEvent) {
+      if (event.key !== 'Escape') return;
+      event.preventDefault();
+      complete();
+    }
+    window.addEventListener('keydown', cancel);
     return () => {
       window.clearTimeout(timer);
+      window.removeEventListener('keydown', cancel);
       remaining.current = Math.max(0, remaining.current - (performance.now() - start));
     };
   }, [offer, active]);
@@ -45,14 +52,7 @@ export function OddsDialog({ offer, choices, onFinish, active = true }: Props) {
   const name = wagerLabel(offer.id).replace(/ Odds$/, '');
   return (
     <dialog ref={ref} className="odds-dialog" aria-labelledby="odds-title"
-      onCancel={event => { event.preventDefault(); complete(); }}
-      onClick={event => {
-        if (event.target !== event.currentTarget) return;
-        const bounds = event.currentTarget.getBoundingClientRect();
-        if (event.clientX < bounds.left || event.clientX > bounds.right ||
-            event.clientY < bounds.top || event.clientY > bounds.bottom) complete();
-      }}>
-      <MobileExit inDialog />
+      onCancel={event => { event.preventDefault(); complete(); }}>
       <h2 id="odds-title">{dark ? 'Lay' : 'Take'} odds on {name}?</h2>
       <div className="odds-options">
         {choices.map(choice => (

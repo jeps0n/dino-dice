@@ -1,3 +1,4 @@
+import { cabinetBounds } from '../../layout/cabinetCoordinates';
 import { useLayoutEffect, useRef, useState, type CSSProperties } from 'react';
 import { formatWinningMessage } from '../../game/statusMessages';
 import { animatedWinningAmount, WIN_TIMING, winningScale, progress } from '../../presentation/winTiming';
@@ -26,11 +27,11 @@ export function WinDisplay({ amount, rolling, elapsed, feedback }: Props) {
 
     function fit() {
       if (!element || !meter || !brand || !shell) return;
-      const bounds = element.getBoundingClientRect();
+      const bounds = cabinetBounds(element);
       const center = (bounds.left + bounds.right) / 2;
-      const scale = shell.getBoundingClientRect().width / shell.offsetWidth;
-      const free = Math.min(meter.getBoundingClientRect().left - center,
-        center - brand.getBoundingClientRect().right);
+      const scale = cabinetBounds(shell).width / shell.offsetWidth;
+      const free = Math.min(cabinetBounds(meter).left - center,
+        center - cabinetBounds(brand).right);
       setMaximumWidth(Math.max(1, 2 * free / scale - 12));
     }
 

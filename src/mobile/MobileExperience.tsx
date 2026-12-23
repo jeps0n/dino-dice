@@ -1,6 +1,6 @@
 import { App } from '../App';
 import { DinoEgg } from '../components/machine/DinoEgg';
-import { MobileExit, MobileExitContext } from './MobileExit';
+import { MobileExitContext } from './MobileExit';
 import { useMobilePlayback } from './useMobilePlayback';
 
 export function MobileLaunch({ resume, requesting, onPlay }: {
@@ -33,14 +33,6 @@ export function MobileExperience() {
           {!playback.entered && (
             <MobileLaunch resume={playback.hasPlayed} requesting={playback.requesting} onPlay={playback.enter} />
           )}
-          {playback.entered && !playback.playing && (
-            <section className="mobile-launch" aria-labelledby="rotate-title">
-              <DinoEgg />
-              <h1 id="rotate-title">Rotate to play</h1>
-              <p>Turn your device to landscape.</p>
-            </section>
-          )}
-          {playback.entered && <MobileExit />}
         </div>
       </main>
     </MobileExitContext.Provider>

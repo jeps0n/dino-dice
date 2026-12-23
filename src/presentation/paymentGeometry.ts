@@ -1,3 +1,4 @@
+import { cabinetBounds } from '../layout/cabinetCoordinates';
 import type { BetId } from '../game/bets';
 
 export interface Position { x: number; y: number }
@@ -41,12 +42,16 @@ export function adjacentPayment(rect: DOMRect, stake: Position, diameter: number
   };
 }
 
+function bounds(element: Element | null | undefined): DOMRect | undefined {
+  return element ? cabinetBounds(element) : undefined;
+}
+
 export function capturePaymentGeometry(ids: readonly BetId[]): PaymentGeometry | null {
-  const frame = document.querySelector('.app-shell')?.getBoundingClientRect();
-  const meter = document.querySelector('.game-tokens .recessed-display')?.getBoundingClientRect();
-  const source = document.querySelector('.upper-deck > :first-child')?.getBoundingClientRect();
+  const frame = bounds(document.querySelector('.app-shell'));
+  const meter = bounds(document.querySelector('.game-tokens .recessed-display'));
+  const source = bounds(document.querySelector('.upper-deck > :first-child'));
   if (!frame || !meter || !source) return null;
-  const chip = document.querySelector('.wager-token')?.getBoundingClientRect();
+  const chip = bounds(document.querySelector('.wager-token'));
   const diameter = chip?.width ?? 24 * frame.width / 1100;
   const anchors: PaymentGeometry['anchors'] = {};
   const hidden = ids.filter(id => !document.querySelector(`[data-bet="${id}"]`));
@@ -57,10 +62,10 @@ export function capturePaymentGeometry(ids: readonly BetId[]): PaymentGeometry |
     const zone = document.querySelector(`[data-bet="${id}"]`);
     const token = zone?.querySelector('.wager-token');
     // A hidden wager is represented through its persistent specialty tab.
-    const rect = zone?.getBoundingClientRect()
-      ?? document.querySelector(tabFor(id))?.getBoundingClientRect();
+    const rect = bounds(zone)
+      ?? bounds(document.querySelector(tabFor(id)));
     if (!rect) continue;
-    const stake = center(token?.getBoundingClientRect() ?? rect);
+    const stake = center(bounds(token) ?? rect);
     if (!zone) {
       const group = hidden.filter(candidate => tabFor(candidate) === tabFor(id));
       stake.x = rect.left + rect.width * (group.indexOf(id) + 1) / (group.length + 1);

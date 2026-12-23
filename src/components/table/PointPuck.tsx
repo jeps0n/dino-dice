@@ -1,3 +1,4 @@
+import { cabinetBounds } from '../../layout/cabinetCoordinates';
 import { useLayoutEffect, useRef, useState } from 'react';
 import type { Point } from '../../game/gameConfig';
 import { planPuckMotion, restingPuck, type PuckDestination, type PuckPose } from '../../presentation/pointPuckMotion';
@@ -5,9 +6,9 @@ import { planPuckMotion, restingPuck, type PuckDestination, type PuckPose } from
 function measureDestination(board: HTMLElement, point: Point | null): PuckDestination | null {
   const anchor = board.querySelector<HTMLElement>(`[data-puck-anchor="${point ?? 'off'}"]`);
   if (!anchor?.parentElement) return null;
-  const boardRect = board.getBoundingClientRect();
-  const anchorRect = anchor.getBoundingClientRect();
-  const section = anchor.parentElement.getBoundingClientRect();
+  const boardRect = cabinetBounds(board);
+  const anchorRect = cabinetBounds(anchor);
+  const section = cabinetBounds(anchor.parentElement);
   const scale = boardRect.width / parseFloat(getComputedStyle(board).width);
   const x = (value: number) => (value - boardRect.left) / scale;
 

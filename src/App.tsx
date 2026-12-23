@@ -18,13 +18,14 @@ import { useGameSession } from './session/useGameSession';
 import { useSessionExhaustion } from './session/useSessionExhaustion';
 import { PayoutTokens } from './presentation/PayoutTokens';
 import { displayedBalance } from './presentation/rollPresentation';
+import { MobileExit } from './mobile/MobileExit';
 
 const noSubscription = () => () => {};
 const emptySnapshot = () => null;
 const DevDialog = import.meta.env.DEV ? lazy(() => import('./dev/DevDialog')) : null;
 
 export function App({ active = true, embedded = false }: { active?: boolean; embedded?: boolean } = {}) {
-  const { state, offer, choices, finishOdds, feedback, dispatch, rolling, busy, startRoll, presentation, elapsed, reducedMotion } = useGameSession();
+  const { state, oddsPending, offer, choices, finishOdds, feedback, dispatch, rolling, busy, startRoll, presentation, elapsed, reducedMotion } = useGameSession();
   const [pocketOpen, setPocketOpen] = useState(false);
   const devBusy = useRef(false);
   const [devOpen, setDevOpen] = useState(false);
@@ -42,14 +43,14 @@ export function App({ active = true, embedded = false }: { active?: boolean; emb
     if (!import.meta.env.DEV || !active) return;
     const onKey = (event: KeyboardEvent) => {
       if (event.ctrlKey && event.shiftKey && event.code === 'KeyD' &&
-          !event.repeat && !busy && !pocketOpen && !offer && !attract && !devBusy.current) {
+          !event.repeat && !busy && !pocketOpen && !oddsPending && !attract && !devBusy.current) {
         event.preventDefault();
         setDevOpen(open => !open);
       }
     };
     window.addEventListener('keydown', onKey);
     return () => window.removeEventListener('keydown', onKey);
-  }, [active, busy, pocketOpen, offer, attract]);
+  }, [active, busy, pocketOpen, oddsPending, attract]);
 
   const needsTokens = attract && !pocketOpen && state.pocket > 0;
 
@@ -57,6 +58,12 @@ export function App({ active = true, embedded = false }: { active?: boolean; emb
   const commitDeveloper = useCallback((pair: DicePair | null) => {
     if (!busy) nextRoll?.arm(pair);
   }, [busy, nextRoll]);
+
+  function openPocket() {
+    if (busy) return;
+    if (oddsPending) finishOdds(undefined, true);
+    setPocketOpen(true);
+  }
 
   return (
     <ViewportFrame embedded={embedded} overlays={
@@ -76,7 +83,7 @@ export function App({ active = true, embedded = false }: { active?: boolean; emb
             </Suspense>
           </DevErrorBoundary>
         )}
-        {offer && <OddsDialog active={active} offer={offer} choices={choices} onFinish={finishOdds} />}
+        {offer && !pocketOpen && <OddsDialog active={active} offer={offer} choices={choices} onFinish={finishOdds} />}
         <PocketDialog
           state={state}
           open={pocketOpen}
@@ -89,16 +96,19 @@ export function App({ active = true, embedded = false }: { active?: boolean; emb
     }>
       <div className="outer-header">
         <span className="virtual-note">Virtual tokens only</span>
-        <button
-          className={`pocket-access ${needsTokens ? 'needs-tokens' : ''}`}
-          disabled={busy}
-          onClick={() => setPocketOpen(true)}
-        >
-          My Pocket
-        </button>
+        <div className="outer-header-actions">
+          <button
+            className={`pocket-access ${needsTokens ? 'needs-tokens' : ''}`}
+            disabled={busy}
+            onClick={openPocket}
+          >
+            My Pocket
+          </button>
+          {embedded && <MobileExit />}
+        </div>
       </div>
       <div className="machine">
-        <div className="machine-content" inert={attract}>
+        <div className="machine-content" inert={attract || oddsPending}>
           <MachineHeader
             state={state}
             rolling={rolling}
@@ -133,6 +143,7 @@ export function App({ active = true, embedded = false }: { active?: boolean; emb
           />
         </div>
         {attract && <AttractScreen />}
+        {offer && !pocketOpen && <div className="odds-veil" aria-hidden="true" onClick={() => finishOdds()} />}
         {active && presentation && !reducedMotion && <PayoutTokens presentation={presentation} elapsed={elapsed} />}
       </div>
     </ViewportFrame>

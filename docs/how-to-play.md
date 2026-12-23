@@ -19,7 +19,7 @@ Load your tokens, choose your wagers and roll the dice.
 3. Pick a wager token (1, 5, 25, 100 or 500) and tap a betting area to place it.
 4. Place at least **3 working tokens** (see exceptions below), then select **ROLL**.
 
-On mobile, select **PLAY DINO DICE** and rotate if prompted. The game uses landscape fullscreen where supported, or fits the browser viewport. X exits mobile play; **RESUME DINO DICE** restores the session. Refreshing starts a new game.
+On mobile, select **PLAY DINO DICE** to enter landscape play. Fullscreen and orientation locking are used where supported; otherwise the cabinet fits the browser viewport in landscape. Turn your device to either landscape edge. X exits mobile play; **RESUME DINO DICE** restores the session. Refreshing starts a new game.
 
 When both Game Tokens and committed wagers reach zero, the table stays open for 30 seconds after play, with a final 10-second warning. Open My Pocket to pause the countdown or add tokens to continue.
 
@@ -52,7 +52,7 @@ Add odds to an eligible established contract. Ratios show profit relative to sta
 | 5, 9 | 3 TO 2 | 2 TO 3 |
 | 6, 8 | 6 TO 5 | 5 TO 6 |
 
-Choose 1×, 2×, 3× or **NO ODDS** when offered. The prompt closes after six seconds without a choice. The shortcuts are not the maximum. Manual placement is available; all choices respect funds and limits.
+Choose 1×, 2×, 3× or **NO ODDS** when offered. The prompt closes after six seconds without a choice. Opening My Pocket skips all pending odds offers without placing a wager. The shortcuts are not the maximum. Manual placement is available; all choices respect funds and limits.
 
 Winning odds return stake and profit. OFF odds refund when their contract resolves; explicitly disabled odds also refund when a new point is established.
 
