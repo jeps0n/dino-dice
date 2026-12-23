@@ -1,0 +1,147 @@
+/* Tokens and all status badges are absolute overlays. Anchor choices do not
+   reserve rows or padding. Static labels can be obscured, never token values. */
+
+.wager-token {
+  position: absolute;
+  z-index: 2;
+  pointer-events: none;
+  left: clamp(var(--token-x-edge), var(--token-x, 50%), calc(100% - var(--token-x-edge)));
+  top: clamp(var(--token-edge), var(--token-y, 50%), calc(100% - var(--token-edge)));
+  transform: translate(-50%, -50%);
+  display: grid;
+  place-items: center;
+  width: var(--token-size);
+  height: var(--token-size);
+  border: 2px dashed #fff0c8;
+  border-radius: 50%;
+  background: #c29c57;
+  color: #201a11;
+  font-weight: 850;
+  font-size: clamp(8px, calc(var(--token-size) * .46), 15px);
+  letter-spacing: 0;
+  font-variant-numeric: tabular-nums;
+  line-height: 1;
+}
+
+.token-value {
+  position: relative;
+  z-index: 4;
+}
+
+.wager-token[data-digits="3"] .token-value {
+  font-size: calc(var(--token-size) * .38);
+}
+
+.wager-token[data-digits="4"] .token-value {
+  font-size: calc(var(--token-size) * .30);
+}
+
+.wager-token:not([data-digits="1"]):not([data-digits="2"]):not([data-digits="3"]):not([data-digits="4"]) .token-value {
+  font-size: calc(var(--token-size) * .24);
+}
+
+.token-badge {
+  position: absolute;
+  z-index: 1;
+  left: 50%;
+  transform: translateX(-50%);
+  padding: 0 3px;
+  min-width: 24px;
+  width: max-content;
+  white-space: nowrap;
+  border: 1px solid #495650;
+  border-radius: 3px;
+  font-size: 9px;
+  font-weight: 900;
+  line-height: 10px;
+  letter-spacing: .3px;
+}
+
+.token-off {
+  top: -8px;
+  background: var(--off-bg);
+  color: var(--off-ink);
+}
+
+.token-minimum {
+  bottom: -9px;
+  background: #503231;
+  color: var(--validation-ink);
+  border-color: var(--validation-ink);
+}
+
+.token-lock {
+  position: absolute;
+  z-index: 3;
+  width: 16px;
+  height: 16px;
+  right: -9px;
+  bottom: -9px;
+  display: grid;
+  place-items: center;
+  background: #263e33;
+  color: #c0cbb6;
+  border: 1px solid #889b84;
+  border-radius: 50%;
+}
+
+.token-lock svg {
+  width: 12px;
+  height: 12px;
+}
+
+/* The same diameter and positioning rule applies to every wager.
+   Anchor variables describe the free space beside its static title. */
+
+.bet-zone {
+  --token-edge: min(calc(var(--token-size) / 2 + var(--token-clearance)), 50%);
+  --token-x-edge: var(--token-edge);
+  --token-x: 50%;
+}
+
+.number-column .bet-zone {
+  --token-x: calc((100% + var(--label-gutter)) / 2);
+  --label-gutter: calc(4px + 4 * var(--secondary-label-size));
+}
+
+.number-column .travel-zone {
+  --label-gutter: calc(4px + 3.2 * var(--travel-label-size));
+}
+
+.number-column .lay {
+  --label-gutter: calc(4px + 3 * var(--secondary-label-size));
+}
+
+.number-column .place-buy .bet-zone {
+  --label-gutter: calc(4px + 3 * var(--secondary-label-size));
+}
+
+.line-zone, .field, .wide-zone.come {
+  --token-x: calc(var(--title-x) - 3.9 * var(--primary-label-size) - var(--token-size) / 2 - 4px);
+}
+
+.line-row .odds-zone {
+  --token-x: calc(75% + .9 * var(--secondary-label-size));
+}
+
+.dont-come {
+  --token-x: 50%;
+  --token-y: calc(75% + 1.1 * var(--primary-label-size));
+}
+
+.field {
+  --token-y: var(--field-title-y);
+}
+
+.big-number {
+  --token-x: calc(75% + .45 * var(--table-number-size));
+}
+
+.bonus-disc {
+  --token-edge: calc(var(--token-size) / 2);
+  --token-x-edge: var(--token-edge);
+  --token-x: 50%;
+}
+
+/* The minimum marker is independent of the disc and never shrinks its amount. */
+.wager-token.below-minimum { color: #791f25; }

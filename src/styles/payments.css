@@ -1,0 +1,35 @@
+/* A separate paint layer never participates in the table's sizing or hit testing. */
+.payment-layer {
+  position: fixed;
+  inset: 0;
+  z-index: 30;
+  pointer-events: none;
+  overflow: clip;
+}
+
+.payment-chip {
+  position: absolute;
+  transform: translate(-50%, -50%);
+  display: grid;
+  place-items: center;
+  border: 2px dashed #fff0c8;
+  border-radius: 50%;
+  background: #e5c98d;
+  color: #201a11;
+  box-shadow: 0 2px 5px #0007;
+  font-weight: 850;
+  line-height: 1;
+  padding-inline: 1px;
+  --readout-optical-offset: .5px;
+  font-variant-numeric: tabular-nums;
+}
+
+.payment-stake { background: #c29c57; }
+
+.win-display.win-active {
+  position: relative;
+  z-index: 40;
+  box-shadow: var(--recess-shadow), 0 0 12px #151913bf;
+}
+
+.win-display .readout-ink { opacity: var(--win-ink-opacity, 1); }

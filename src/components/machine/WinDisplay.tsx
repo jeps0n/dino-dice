@@ -1,0 +1,61 @@
+import { useLayoutEffect, useRef, useState, type CSSProperties } from 'react';
+import { formatWinningMessage } from '../../game/statusMessages';
+import { animatedWinningAmount, WIN_TIMING, winningScale, progress } from '../../presentation/winTiming';
+import type { PlayerFeedback } from '../../presentation/playerFeedback';
+import { CenteredReadout } from './CenteredReadout';
+
+interface Props {
+  amount: number;
+  feedback?: PlayerFeedback;
+  sequence: number;
+  rolling: boolean;
+  elapsed?: number | null;
+}
+
+export function WinDisplay({ amount, rolling, elapsed, feedback }: Props) {
+  const display = useRef<HTMLDivElement>(null);
+  const [maximumWidth, setMaximumWidth] = useState<number | null>(null);
+  useLayoutEffect(() => {
+    const element = display.current;
+    if (!element) return;
+    const header = element.closest('.shell-header');
+    const meter = header?.querySelector('.game-tokens');
+    const brand = header?.querySelector('.brand h1');
+    const shell = element.closest<HTMLElement>('.app-shell');
+    if (!header || !meter || !brand || !shell) return;
+
+    function fit() {
+      if (!element || !meter || !brand || !shell) return;
+      const bounds = element.getBoundingClientRect();
+      const center = (bounds.left + bounds.right) / 2;
+      const scale = shell.getBoundingClientRect().width / shell.offsetWidth;
+      const free = Math.min(meter.getBoundingClientRect().left - center,
+        center - brand.getBoundingClientRect().right);
+      setMaximumWidth(Math.max(1, 2 * free / scale - 12));
+    }
+
+    fit();
+    const observer = new ResizeObserver(fit);
+    observer.observe(header);
+    return () => observer.disconnect();
+  }, []);
+
+  const active = !rolling && amount > 0 && elapsed !== null;
+  const animated = active && elapsed !== undefined;
+  const scale = animated ? winningScale(elapsed) : 1;
+  const value = animated ? animatedWinningAmount(amount, elapsed) : amount;
+  const opacity = animated ? Math.max(0, Math.min(1,
+    1 - (elapsed - WIN_TIMING.countMs - WIN_TIMING.holdMs) / WIN_TIMING.shrinkMs)) : 1;
+
+  const warmth = animated ? Math.min(progress(elapsed, WIN_TIMING.growMs), opacity) : Number(active);
+  const message = !rolling && !active ? feedback?.text : '';
+  return (
+    <div ref={display} className={`win-display recessed-display${animated ? ' win-active' : ''}`}
+      data-tone={active ? 'win' : feedback?.tone}
+      data-message={message ? true : undefined}
+      style={animated ? { transform: `scale(${scale})`, maxWidth: maximumWidth === null ? undefined : maximumWidth / scale, '--win-ink-opacity': opacity, '--win-warmth': `${warmth * 100}%` } as CSSProperties : { '--win-warmth': `${warmth * 100}%` } as CSSProperties}
+      role="status" aria-live="polite" aria-label={active ? "Winning return" : "Table message"}>
+      {active ? <CenteredReadout text={formatWinningMessage(value)} /> : message && <span className="table-message">{message}</span>}
+    </div>
+  );
+}

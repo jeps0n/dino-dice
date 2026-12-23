@@ -1,0 +1,140 @@
+import { lazy, Suspense, useCallback, useEffect, useRef, useState, useSyncExternalStore } from 'react';
+import { isAttractState } from './game/rollMetrics';
+import { AttractScreen } from './components/machine/AttractScreen';
+import { BettingSurface } from './components/table/BettingSurface';
+import { PocketDialog } from './components/dialogs/PocketDialog';
+import { DemBonezBonus } from './components/upperDeck/DemBonezBonus';
+import { Dice } from './components/upperDeck/Dice';
+import { RollHistory } from './components/upperDeck/RollHistory';
+import { OddsDialog } from './components/dialogs/OddsDialog';
+import { ControlDeck } from './components/machine/ControlDeck';
+import { MachineHeader } from './components/machine/MachineHeader';
+import { rollAnnouncement } from './game/history';
+import { createNextRoll } from './dev/nextRoll';
+import type { DicePair } from './game/dice';
+import { DevErrorBoundary } from './dev/DevErrorBoundary';
+import { ViewportFrame } from './layout/ViewportFrame';
+import { useGameSession } from './session/useGameSession';
+import { useSessionExhaustion } from './session/useSessionExhaustion';
+import { PayoutTokens } from './presentation/PayoutTokens';
+import { displayedBalance } from './presentation/rollPresentation';
+
+const noSubscription = () => () => {};
+const emptySnapshot = () => null;
+const DevDialog = import.meta.env.DEV ? lazy(() => import('./dev/DevDialog')) : null;
+
+export function App({ active = true, embedded = false }: { active?: boolean; embedded?: boolean } = {}) {
+  const { state, offer, choices, finishOdds, feedback, dispatch, rolling, busy, startRoll, presentation, elapsed, reducedMotion } = useGameSession();
+  const [pocketOpen, setPocketOpen] = useState(false);
+  const devBusy = useRef(false);
+  const [devOpen, setDevOpen] = useState(false);
+  const [nextRoll] = useState(() => import.meta.env.DEV ? createNextRoll() : null);
+  const armed = useSyncExternalStore(
+    nextRoll?.subscribe ?? noSubscription,
+    nextRoll?.getSnapshot ?? emptySnapshot,
+    emptySnapshot,
+  );
+
+  const { attract, countdown } = useSessionExhaustion(isAttractState(state), busy, pocketOpen || !active);
+  const gameTokens = presentation && !reducedMotion ? displayedBalance(presentation, elapsed) : state.credits;
+
+  useEffect(() => {
+    if (!import.meta.env.DEV || !active) return;
+    const onKey = (event: KeyboardEvent) => {
+      if (event.ctrlKey && event.shiftKey && event.code === 'KeyD' &&
+          !event.repeat && !busy && !pocketOpen && !offer && !attract && !devBusy.current) {
+        event.preventDefault();
+        setDevOpen(open => !open);
+      }
+    };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, [active, busy, pocketOpen, offer, attract]);
+
+  const needsTokens = attract && !pocketOpen && state.pocket > 0;
+
+  const closeDeveloper = useCallback(() => setDevOpen(false), []);
+  const commitDeveloper = useCallback((pair: DicePair | null) => {
+    if (!busy) nextRoll?.arm(pair);
+  }, [busy, nextRoll]);
+
+  return (
+    <ViewportFrame embedded={embedded} overlays={
+      <>
+        {import.meta.env.DEV && DevDialog && devOpen && (
+          <DevErrorBoundary onFailure={() => {
+            setDevOpen(false);
+          }}>
+            <Suspense fallback={null}>
+            <DevDialog
+              armed={armed}
+              active={active}
+              onClose={closeDeveloper}
+              onBusyChange={busy => { devBusy.current = busy; }}
+              onCommit={commitDeveloper}
+            />
+            </Suspense>
+          </DevErrorBoundary>
+        )}
+        {offer && <OddsDialog active={active} offer={offer} choices={choices} onFinish={finishOdds} />}
+        <PocketDialog
+          state={state}
+          open={pocketOpen}
+          active={active}
+          onInsert={amounts => dispatch({ type: 'insert-staged', amounts })}
+          onPocket={() => dispatch({ type: 'pocket' })}
+          onClose={() => setPocketOpen(false)}
+        />
+      </>
+    }>
+      <div className="outer-header">
+        <span className="virtual-note">Virtual tokens only</span>
+        <button
+          className={`pocket-access ${needsTokens ? 'needs-tokens' : ''}`}
+          disabled={busy}
+          onClick={() => setPocketOpen(true)}
+        >
+          My Pocket
+        </button>
+      </div>
+      <div className="machine">
+        <div className="machine-content" inert={attract}>
+          <MachineHeader
+            state={state}
+            rolling={rolling}
+            busy={busy}
+            gameTokens={gameTokens}
+            winElapsed={presentation && !reducedMotion ? elapsed : null}
+            showWin={!!presentation}
+            feedback={countdown ? { text: countdown, tone: 'countdown' } : busy ? undefined : feedback}
+            onPocketAll={() => {
+              dispatch({ type: 'pocket' });
+              setPocketOpen(true);
+            }}
+          />
+          <div className="upper-deck">
+            <Dice dice={state.dice} rolling={rolling} announcement={rollAnnouncement(state.history[0])} />
+            <RollHistory history={state.history} />
+            <DemBonezBonus state={state} locked={busy} onPlace={id => dispatch({ type: 'place', id })} />
+          </div>
+          <BettingSurface
+            state={state}
+            rolling={busy}
+            onResetPoint={() => dispatch({ type: 'reset-point' })}
+            onPlace={id => dispatch({ type: 'place', id })}
+          />
+          <ControlDeck
+            state={state}
+            dispatch={dispatch}
+            rolling={rolling}
+            busy={busy}
+            onRoll={() => startRoll(import.meta.env.DEV ? nextRoll?.consume : undefined)}
+            devArmed={import.meta.env.DEV && !!armed}
+          />
+        </div>
+        {attract && <AttractScreen />}
+        {active && presentation && !reducedMotion && <PayoutTokens presentation={presentation} elapsed={elapsed} />}
+      </div>
+    </ViewportFrame>
+  );
+}

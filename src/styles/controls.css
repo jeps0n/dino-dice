@@ -1,0 +1,309 @@
+.pocket-access, .utility-button, .primary-button, .working-toggle {
+  border: 1px solid #68756a;
+  border-radius: 5px;
+  color: #ecede8;
+  background: #29332e;
+  padding: 8px 13px;
+  font-weight: 650;
+  white-space: nowrap;
+  letter-spacing: .5px;
+  transition: background 150ms, border-color 150ms, box-shadow 150ms;
+}
+
+.utility-button, .working-toggle {
+  color: var(--purple-lavender);
+  --button-fill: #303c35;
+  background: var(--button-fill);
+  border-color: var(--secondary-button-edge);
+}
+
+.pocket-access {
+  font-size: 13px;
+  color: var(--fossil-ivory);
+  background: var(--fossil-fill);
+  border-color: var(--fossil-gold);
+}
+
+.pocket-access:hover:not(:disabled) {
+  background: color-mix(in srgb, var(--fossil-fill) 80%, var(--fossil-gold));
+}
+
+.utility-button:hover:not(:disabled),
+.working-toggle:hover:not(:disabled),
+.purple-hover:hover:not(:disabled) {
+  background: color-mix(in srgb, var(--button-fill) 85%, var(--purple-hover));
+  border-color: var(--purple-master);
+  box-shadow: var(--hover-perimeter);
+}
+
+.primary-button {
+  background: var(--accent);
+  color: #24241b;
+  border-color: var(--accent);
+}
+
+.primary-button:hover:not(:disabled) {
+  background: #ffdb9e;
+}
+
+.pocket-all {
+  width: 180px;
+  flex: 0 0 180px;
+  padding-inline: 5px;
+  height: 34px;
+  font-size: var(--secondary-action-size);
+}
+
+.pocket-access.needs-tokens {
+  animation: pocket-breathe 3s ease-in-out infinite;
+}
+
+@keyframes pocket-breathe {
+  0%,100% {
+    box-shadow: 0 0 3px 1px color-mix(in srgb, var(--fossil-gold) 25%, transparent);
+  }
+  50% {
+    box-shadow: 0 0 15px 4px color-mix(in srgb, var(--fossil-gold) 61%, transparent);
+  }
+}
+
+.control-deck {
+  display: grid;
+  grid-template-columns: minmax(0,1fr) auto minmax(0,1fr);
+  align-items: center;
+  grid-template-rows: minmax(0,1fr);
+  gap: 9px;
+  padding: 5px 10px;
+  min-height: 0;
+  background: #222b25;
+  border: 1px solid #536356;
+  border-radius: 6px;
+}
+
+.balance-deck, .chip-picker, .deck-actions {
+  display: flex;
+  align-items: center;
+  align-self: center;
+  min-width: 0;
+  min-height: 0;
+}
+
+.balance-deck {
+  gap: 12px;
+}
+
+.balance {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  white-space: nowrap;
+}
+
+.control-label {
+  color: var(--muted);
+  font-size: clamp(9px,calc(var(--unit-x) * .82),12px);
+  letter-spacing: .8px;
+}
+
+.balance strong {
+  height: 28px;
+  padding-inline: 5px;
+  font-size: 21px;
+  font-weight: 750;
+}
+
+.game-tokens, .total-wager {
+  width: var(--meter-width);
+  flex: 0 0 var(--meter-width);
+  text-align: center;
+}
+
+.game-tokens {
+  transform: translateY(-5px);
+}
+
+.game-tokens strong {
+  color: var(--display-gold);
+  border-color: var(--fossil-fill);
+}
+
+.total-wager strong {
+  color: var(--purple-lavender);
+  border-color: var(--secondary-button-edge);
+}
+
+.working-control {
+  display: grid;
+  justify-items: center;
+  width: 122px;
+  gap: 2px;
+  flex: none;
+}
+
+.working-readout {
+  display: grid;
+  grid-template-columns: max-content 3.5ch;
+  justify-content: center;
+  gap: 4px;
+  align-items: center;
+  white-space: nowrap;
+}
+
+.working-readout strong {
+  text-align: left;
+  color: var(--off-bg);
+}
+
+.working-readout .working-on {
+  color: var(--working-green);
+}
+
+.working-toggle {
+  width: 122px;
+  height: 34px;
+  padding: 4px 7px;
+  font-size: var(--secondary-action-size);
+  line-height: 1;
+}
+
+.chip-picker {
+  justify-content: center;
+  gap: clamp(6px,calc(var(--unit-x) * .8),13px);
+}
+
+.chip {
+  border: 4px dashed var(--chip-edge,#b6c2bd);
+  border-radius: 50%;
+  background: var(--chip-color,#eceee6);
+  color: var(--chip-text,#172123);
+  --chip-diameter: clamp(34px,calc(var(--unit-y) * 5.6),53px);
+  width: var(--chip-diameter);
+  height: var(--chip-diameter);
+  flex: none;
+  padding: 0;
+  font-weight: 850;
+  font-size: clamp(10px,calc(var(--unit-x) * 1.1),15px);
+  font-variant-numeric: tabular-nums;
+}
+
+.chip[data-value="5"] {
+  --chip-color: #a54d49;
+  --chip-text: white;
+  --chip-edge: #ebbbbb;
+}
+
+.chip[data-value="25"] {
+  --chip-color: #477d51;
+  --chip-text: white;
+  --chip-edge: #b6d6ae;
+}
+
+.chip[data-value="100"] {
+  --chip-color: #212528;
+  --chip-text: white;
+  --chip-edge: #c9cbd2;
+}
+
+.chip[data-value="500"] {
+  --chip-color: #66558a;
+  --chip-text: white;
+  --chip-edge: #d1bae9;
+}
+
+.chip.selected {
+  outline: 3px solid var(--accent);
+  outline-offset: 2px;
+}
+
+.deck-actions {
+  justify-content: flex-end;
+  gap: 8px;
+}
+
+.clear {
+  width: clamp(107px,calc(var(--unit-x) * 10),145px);
+  height: 34px;
+  padding: 4px 5px;
+  font-size: var(--secondary-action-size);
+}
+
+.gameplay-action, .roll {
+  background: var(--roll-fill);
+  color: #f5efff;
+  border-color: var(--purple-master);
+}
+
+.roll {
+  --roll-label-size: clamp(19px,calc(var(--unit-x) * 2.15),30px);
+  width: clamp(98px,calc(var(--unit-x) * 10),148px);
+  height: clamp(52px,calc(var(--unit-y) * 7),72px);
+  font-size: var(--roll-label-size);
+  text-transform: uppercase;
+  letter-spacing: var(--tracking-primary);
+  padding: 0 5px;
+  font-weight: 900;
+}
+
+.gameplay-action:hover:not(:disabled), .roll:hover:not(:disabled) {
+  background: color-mix(in srgb,var(--roll-fill) 80%,var(--purple-master));
+}
+
+.roll.rolling-status {
+  font-size: calc(var(--roll-label-size) * .67);
+}
+
+.roll:disabled {
+  opacity: .55;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .pocket-access.needs-tokens {
+    animation: none;
+    box-shadow: 0 0 7px 2px color-mix(in srgb,var(--fossil-gold) 46%,transparent);
+  }
+}
+
+.previous-roll-metrics {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 6px;
+  flex: 1;
+  min-width: 0;
+  max-width: 180px;
+}
+
+.previous-roll-metric {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  text-align: center;
+  white-space: nowrap;
+}
+
+.previous-roll-metric .control-label {
+  letter-spacing: .2px;
+}
+
+.previous-roll-metric strong {
+  display: grid;
+  place-items: center;
+  height: 28px;
+  padding-inline: 2px;
+  overflow: hidden;
+  font-size: 15px;
+  font-weight: 650;
+  font-variant-numeric: tabular-nums;
+  line-height: 1;
+}
+
+.last-bet strong {
+  color: var(--purple-lavender);
+}
+
+.last-win strong {
+  color: var(--display-gold);
+}
+
+.balance strong, .previous-roll-metric strong, .win-display {
+  --readout-optical-offset: 1.5px;
+}

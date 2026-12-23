@@ -1,0 +1,105 @@
+.dice-tray {
+  position: relative;
+  padding: 0 6px;
+  background: #1c2b22;
+  border-color: var(--structural-bronze);
+  box-shadow: inset 0 0 0 4px var(--specialty-ground), inset 0 0 0 5px #101912, inset 0 7px 15px #0d1711;
+  align-items: center;
+  justify-content: center;
+  gap: 0;
+}
+
+.dice-pair {
+  transform: translateY(7px);
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  gap: clamp(8px, calc(var(--unit-x) * 1), 18px);
+  max-width: 100%;
+}
+
+.bone-die {
+  width: calc(var(--upper-deck-height) - 49px);
+  max-width: calc((100% - 12px) / 2);
+  height: auto;
+  overflow: visible;
+  filter: drop-shadow(0 4px 3px #101912aa);
+}
+
+.roll-announcement {
+  position: absolute;
+  top: 8px;
+  left: 8px;
+  right: 8px;
+  height: 18px;
+  display: grid;
+  place-items: center;
+  font-size: clamp(12px, calc(var(--unit-x) * 1.35), 18px);
+  line-height: 1;
+  color: var(--roll-blue);
+  text-align: center;
+  font-weight: 850;
+  letter-spacing: 2.5px;
+}
+
+.roll-announcement[data-outcome="out"] {
+  color: var(--roll-red);
+}
+
+.roll-announcement[data-outcome="craps"] {
+  color: var(--fossil-gold);
+}
+
+.roll-result {
+  position: absolute;
+  right: 11px;
+  bottom: 9px;
+  color: #82978a;
+  font-size: 17px;
+  font-variant-numeric: tabular-nums;
+  line-height: 1;
+}
+
+.rolling .bone-die-0 {
+  animation: tumble-left 520ms ease-in-out;
+}
+
+.rolling .bone-die-1 {
+  animation: tumble-right 520ms ease-in-out;
+}
+
+@keyframes tumble-left {
+  0%,100% {
+    transform: translate(0,0) rotate(0);
+  }
+  18% {
+    transform: translate(-3px,-7px) rotate(-13deg);
+  }
+  42% {
+    transform: translate(5px,1px) rotate(19deg);
+  }
+  68% {
+    transform: translate(-3px,-5px) rotate(-9deg);
+  }
+  85% {
+    transform: translate(1px,0) rotate(4deg);
+  }
+}
+
+@keyframes tumble-right {
+  0%,100% {
+    transform: translate(0,0) rotate(0);
+  }
+  18% {
+    transform: translate(4px,-4px) rotate(16deg);
+  }
+  44% {
+    transform: translate(-4px,-3px) rotate(-17deg);
+  }
+  68% {
+    transform: translate(4px,2px) rotate(11deg);
+  }
+  85% {
+    transform: rotate(-3deg);
+  }
+}

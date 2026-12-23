@@ -1,0 +1,130 @@
+:root {
+  font-family: system-ui, -apple-system, "Segoe UI", sans-serif;
+  color: #e8e9e4;
+  background: #181e19;
+  font-synthesis: none;
+  --accent: #f0c780;
+  --muted: #a7b3ae;
+  --instruction-ink: #b0a0c8;
+  --felt-text: #d0d9c2;
+  --dark-side-text: #b9a88f;
+  --fossil-gold: #cbb47d;
+  --fossil-fill: #827453;
+  --specialty-ground: #514638;
+  --bonus-heading-ink: #d8c7a7;
+  --fossil-ivory: #fff0cc;
+  --field-ivory: #d5d9ca;
+  --dice-pip: #6b4932;
+  --structural-bronze: color-mix(in srgb, var(--dice-pip) 80%, var(--fossil-gold));
+  --structural-border: 2px;
+  --structural-gutter: 3px;
+  --structural-radius: 5px;
+  --frame-inset: calc(var(--structural-border) + var(--structural-gutter));
+  --purple-detail: #594d70;
+  --secondary-button-edge: #8674a7;
+  --roll-fill: var(--purple-detail);
+  --purple-master: #b39bdf;
+  --purple-hover: #a48fcc;
+  --purple-lavender: #c6b5df;
+  --neutral-ineligible-edge: #637569;
+  --light-felt: #3b5947;
+  --dark-felt: #303c35;
+  --meter-width: 142px;
+  --win-ground: #302b20;
+  --validation-ink: #d98b86;
+  --display-ground: #141d19;
+  --display-edge: #526359;
+  --display-gold: #e5c98d;
+  --recess-shadow: inset 0 2px 5px #0008;
+  --ineligible-label-opacity: .32;
+  --hover-perimeter: inset 0 0 0 2px var(--purple-master);
+  --point-felt: #4b4b3e;
+  --point-ink: var(--display-gold);
+  --field-felt: #505a43;
+  --number-felt: #3c4345;
+  --specialty-felt: #474b50;
+  --specialty-edge: #777680;
+  --engraving-ink: #91958f;
+  --engraving-number: #bfc5b8;
+  --committed-edge: #e9c986;
+  --off-bg: #929a96;
+  --off-ink: #202b26;
+  --working-green: #a5c3aa;
+  --roll-blue: #a6bdcf;
+  --roll-red: #cda39a;
+  --weight-wager: 720;
+  --weight-heading: 750;
+  --tracking-primary: 1.5px;
+  --tracking-secondary: .8px;
+  --tracking-support: .55px;
+}
+
+* {
+  box-sizing: border-box;
+  user-select: none;
+  -webkit-user-select: none;
+  -webkit-tap-highlight-color: transparent;
+}
+
+html, body, #root {
+  margin: 0;
+  width: 100%;
+  height: 100%;
+  overflow: clip;
+}
+
+img, svg {
+  -webkit-user-drag: none;
+}
+
+button {
+  font: inherit;
+  cursor: pointer;
+}
+
+button:disabled {
+  cursor: not-allowed;
+  opacity: .46;
+}
+
+button:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: -2px;
+}
+
+.environment {
+  /* Logical-size units are supplied by ViewportFrame; no viewport-dependent
+     min-height or intrinsic content is allowed to enlarge the stage. */
+  --unit-x: 12.67px;
+  --unit-y: 8.68px;
+}
+
+.app-shell {
+  --secondary-action-size: clamp(10px, calc(var(--unit-x) * .85), 12px);
+  --primary-label-size: clamp(14px, calc(var(--unit-y) * 2.25), 23px);
+  --secondary-label-size: clamp(8px, calc(var(--unit-x) * .8), 12px);
+  --clarifier-size: clamp(8px, calc(var(--unit-x) * .76), 11px);
+  --brand-size: clamp(24px, calc(var(--unit-x) * 2.2), 36px);
+  --bonus-heading-size: calc(var(--brand-size) * .71);
+  --feature-heading-size: clamp(13px, calc(var(--unit-x) * 1.22), 19px);
+  --section-heading-size: calc(var(--feature-heading-size) * .85);
+  --table-number-size: clamp(16px, calc(var(--unit-y) * 2.35), 26px);
+  --engraved-dice-gap: 5px;
+  --engraved-label-gap: 5px;
+  --engraved-die-size: clamp(12px, min(calc(var(--unit-y) * 1.9), calc(var(--unit-x) * 1.45)), 19px);
+  --engraved-pair-width: calc(2 * var(--engraved-die-size) + var(--engraved-dice-gap));
+  --travel-label-size: clamp(7px, calc(var(--unit-x) * .65), 10px);
+  --token-clearance: 3px;
+  --token-size: clamp(23px, calc(var(--unit-y) * 2.9), 31px);
+  --puck-size: clamp(48px, calc(var(--unit-y) * 6), 64px);
+  --upper-deck-height: clamp(122px, calc(var(--unit-y) * 16.5), 171px);
+  --grid-gap: 4px;
+  --subgrid-gap: 3px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation-duration: .01ms !important;
+    transition-duration: .01ms !important;
+  }
+}

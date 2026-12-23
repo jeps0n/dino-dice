@@ -1,0 +1,113 @@
+/* Mobile presentation surrounds the existing cabinet without restyling it. */
+.mobile-experience {
+  --mobile-safe-top: env(safe-area-inset-top, 0px);
+  --mobile-safe-right: env(safe-area-inset-right, 0px);
+  --mobile-safe-bottom: env(safe-area-inset-bottom, 0px);
+  --mobile-safe-left: env(safe-area-inset-left, 0px);
+  position: fixed;
+  inset: 0 0 auto;
+  height: 100%;
+  height: 100dvh;
+  overflow: hidden;
+  overflow: clip;
+  overscroll-behavior: none;
+  touch-action: none;
+  background: #171e19;
+}
+
+.mobile-safe-area {
+  position: absolute;
+  inset: var(--mobile-safe-top) var(--mobile-safe-right)
+    var(--mobile-safe-bottom) var(--mobile-safe-left);
+}
+
+.mobile-cabinet,
+.mobile-cabinet .environment {
+  position: absolute;
+  inset: 0;
+}
+
+.mobile-cabinet[data-visible="false"] {
+  visibility: hidden;
+  pointer-events: none;
+}
+
+.mobile-launch {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: clamp(12px, 3vmin, 24px);
+  padding: 16px;
+  text-align: center;
+  background: #171e19;
+}
+
+.mobile-launch .dino-egg {
+  width: clamp(52px, 20vmin, 112px);
+}
+
+.mobile-launch h1 {
+  margin: 0;
+  color: var(--bonus-heading-ink);
+  font-size: clamp(24px, 7vmin, 42px);
+  letter-spacing: .04em;
+}
+
+.mobile-launch p {
+  margin: 0;
+  color: var(--instruction-ink);
+  font-size: 13px;
+}
+
+.mobile-play {
+  padding: 12px 22px;
+  min-height: 44px;
+  border: 1px solid var(--purple-master);
+  border-radius: 5px;
+  background: var(--purple-detail);
+  color: #f2eaf9;
+  font-weight: 750;
+  letter-spacing: .06em;
+}
+
+.mobile-exit {
+  position: absolute;
+  top: 2px;
+  left: 50%;
+  transform: translateX(-50%);
+  z-index: 50;
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: clamp(24px, 8%, 42px);
+  padding: 0;
+  border: 1px solid var(--secondary-button-edge);
+  border-radius: 5px;
+  background: #303c35;
+  color: var(--purple-lavender);
+}
+
+.mobile-exit svg {
+  width: 19px;
+  height: 19px;
+}
+
+/* Keep the exit reachable while a native modal is displayed, without changing
+   the modal's measured size or moving its existing controls. */
+.mobile-cabinet dialog {
+  top: calc(50% + (var(--mobile-safe-top) - var(--mobile-safe-bottom)) / 2);
+  left: calc(50% + (var(--mobile-safe-left) - var(--mobile-safe-right)) / 2);
+  overflow: visible;
+}
+
+.mobile-exit-dialog {
+  top: 0;
+  left: auto;
+  right: calc(100% + 12px);
+  width: 42px;
+  height: 42px;
+  transform: none;
+}

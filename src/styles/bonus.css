@@ -1,0 +1,156 @@
+.marquee {
+  background: var(--specialty-ground);
+  padding: var(--structural-gutter);
+  gap: 4px;
+}
+
+.ats-label {
+  display: flex;
+  justify-content: center;
+  align-items: flex-end;
+  flex: none;
+  height: calc(var(--feature-heading-size) * 1.1);
+  gap: 8px;
+  color: var(--bonus-heading-ink);
+  font-size: var(--bonus-heading-size);
+  font-weight: var(--weight-heading);
+  letter-spacing: 2px;
+  line-height: 1.1;
+}
+
+.ats-groups {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0,1fr));
+  gap: var(--grid-gap);
+  align-items: stretch;
+}
+
+.ats-group {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  row-gap: 5.5px;
+  min-width: 0;
+  padding: 3px 2px;
+  container-type: inline-size;
+  background: var(--specialty-felt);
+  border: 1px solid var(--specialty-edge);
+  border-radius: 3px;
+}
+
+.ats-title {
+  display: flex;
+  justify-content: center;
+  align-items: baseline;
+  gap: 8px;
+  color: #d1d9d2;
+  font-size: clamp(9px, calc(var(--unit-x) * .78), 11px);
+  white-space: nowrap;
+  letter-spacing: var(--tracking-secondary);
+}
+
+.ats-title span {
+  color: var(--fossil-gold);
+  font: inherit;
+  font-weight: 500;
+  letter-spacing: var(--tracking-support);
+}
+
+.bonus-bone-wrap {
+  position: relative;
+  display: grid;
+  place-items: center;
+  width: 100%;
+  height: clamp(31px,calc(var(--unit-y) * 4.4),48px);
+}
+
+.bonus-bone {
+  position: absolute;
+  width: 100%;
+  max-width: 155px;
+  height: 100%;
+  fill: #666674;
+  opacity: .6;
+  pointer-events: none;
+}
+
+.bet-zone.bonus-disc {
+  width: max(30px, calc(var(--token-size) + 2px));
+  height: max(30px, calc(var(--token-size) + 2px));
+  border-radius: 50%;
+  border: 1px solid #77717f;
+  --wager-felt: #393d43;
+  --wager-ink: var(--fossil-ivory);
+  box-shadow: inset 0 0 4px #23262c;
+  font-size: 9px;
+  line-height: 1.35;
+  letter-spacing: .7px;
+}
+
+.bonus-disc[aria-disabled="true"]:not(.occupied) {
+  border-color: #77717f;
+}
+
+.ats-numbers {
+  display: flex;
+  justify-content: center;
+  gap: 2px;
+  flex-wrap: nowrap;
+  margin: 3px 0 1px;
+}
+
+.ats-numbers span {
+  display: grid;
+  place-items: center;
+  width: min(clamp(11px,calc(var(--unit-x) * 1.05),19px), calc((100cqw - 18px) / 10));
+  aspect-ratio: 1;
+  font-size: clamp(7px,calc(var(--unit-x) * .68),10px);
+  border: 1px solid #69786a;
+  border-radius: 50%;
+  color: #b4c0b7;
+}
+
+.ats-numbers span.achieved {
+  background: var(--fossil-fill);
+  border-color: var(--fossil-gold);
+  color: var(--fossil-ivory);
+}
+
+/* Occupied spots retain their hit area but the token replaces the phantom disc. */
+.bet-zone.bonus-disc.occupied,
+.bet-zone.bonus-disc.occupied[data-can-place="true"]:hover:not(:disabled),
+.bet-zone.bonus-disc.occupied[aria-disabled="true"] {
+  background: transparent;
+  border-color: transparent;
+  box-shadow: none;
+}
+
+.ats-numbers .newly-collected {
+  animation: bonus-number-light 700ms ease-out;
+}
+
+.ats-group.bonus-completed {
+  animation: bonus-celebration 1100ms ease-out;
+}
+
+@keyframes bonus-number-light {
+  0%, 35% {
+    background: var(--fossil-gold);
+    color: var(--specialty-ground);
+    box-shadow: 0 0 7px var(--fossil-gold);
+  }
+  100% {
+    box-shadow: none;
+  }
+}
+
+@keyframes bonus-celebration {
+  0%, 40% {
+    border-color: var(--fossil-gold);
+    box-shadow: inset 0 0 14px var(--fossil-gold);
+  }
+  100% {
+    box-shadow: none;
+  }
+}

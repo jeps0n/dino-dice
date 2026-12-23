@@ -1,0 +1,107 @@
+.field {
+  --field-circle: calc(var(--table-number-size) * 1.59);
+  --title-x: 50%;
+  --field-title-y: calc(100% - var(--token-size) / 2 - var(--token-clearance));
+  --field-arch-depth: 5px;
+}
+
+.field .zone-content {
+  position: static;
+  width: 100%;
+  height: 100%;
+}
+
+.field .zone-label {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+
+.field .zone-label > strong {
+  position: absolute;
+  left: var(--title-x);
+  top: var(--field-title-y);
+  transform: translate(-50%, -50%);
+  font: inherit;
+  line-height: 1;
+  white-space: nowrap;
+}
+
+.field-numbers {
+  display: flex;
+  width: calc(100% - 2 * clamp(14px, calc(var(--unit-x) * 2), 28px));
+  margin: 0 auto;
+  justify-content: space-between;
+  align-items: start;
+  gap: 1px;
+  font-size: var(--table-number-size);
+  color: var(--field-ivory);
+}
+
+.field-entry {
+  display: grid;
+  grid-template-rows: var(--field-circle) min-content;
+  justify-items: center;
+  gap: 3px;
+  flex: 1 1 0;
+  min-width: 0;
+  transform: translateY(calc(var(--field-arch-depth) * var(--arch-position)));
+}
+
+.field-number {
+  display: grid;
+  place-items: center;
+  width: var(--field-circle);
+  height: var(--field-circle);
+  line-height: 1;
+  font-variant-numeric: tabular-nums;
+  letter-spacing: 0;
+  position: relative;
+}
+
+.field-glyph {
+  display: block;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+  fill: currentColor;
+  font-size: 62.89px;
+  font-weight: var(--weight-wager);
+  font-variant-numeric: tabular-nums;
+}
+
+.field-entry.premium .field-number::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  border: 1.5px solid var(--fossil-gold);
+  border-radius: 50%;
+  pointer-events: none;
+}
+
+.field-separator {
+  display: grid;
+  place-items: center;
+  height: var(--field-circle);
+  flex: 0 0 6px;
+  transform: translateY(calc(var(--field-arch-depth) * var(--arch-position)));
+}
+
+.field-separator::before {
+  content: '';
+  width: 6px;
+  height: 1.5px;
+  background: currentColor;
+  opacity: .8;
+}
+
+.field-entry small, .big-number .zone-label > span, .bar-indicator {
+  font-size: var(--clarifier-size);
+  line-height: 1.05;
+  letter-spacing: var(--tracking-support);
+  font-weight: 650;
+}
+
+.field-entry small {
+  color: var(--fossil-gold);
+}

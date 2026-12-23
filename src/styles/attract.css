@@ -1,0 +1,36 @@
+.attract-screen {
+  position: absolute;
+  inset: 0;
+  z-index: 10;
+  display: grid;
+  place-items: center;
+  background: rgb(23 25 24 / 97%);
+  border-radius: inherit;
+}
+
+.attract-content {
+  display: grid;
+  justify-items: center;
+  gap: 18px;
+  text-align: center;
+  color: var(--fossil-ivory);
+}
+
+.attract-content .dino-egg {
+  width: clamp(78px, calc(var(--unit-y) * 13), 128px);
+  filter: saturate(.48) brightness(.72);
+}
+
+.attract-content h2 {
+  margin: 0;
+  font-size: clamp(24px, calc(var(--unit-x) * 2.6), 40px);
+  font-weight: 850;
+  letter-spacing: .12em;
+}
+
+.attract-content p {
+  margin: 0;
+  color: var(--instruction-ink);
+  font-size: 15px;
+  letter-spacing: .04em;
+}

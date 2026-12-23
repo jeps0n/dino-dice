@@ -1,0 +1,173 @@
+/* Table proportions: a compact left rail, six number columns and a separate DC.
+   Tracks are defined solely by available table space, never by token height. */
+
+.surface {
+  display: grid;
+  grid-template-columns: minmax(0,16.5%) minmax(0,1fr);
+  gap: var(--grid-gap);
+  padding: 8px;
+  min-width: 0;
+  min-height: 0;
+  background: #283a31;
+  border: 1px solid #718078;
+  border-radius: 7px;
+}
+
+.table-main {
+  --board-weight: 3.5;
+  --come-weight: .59;
+  --wager-min-height: calc(var(--token-size) + 2px);
+  --region-min-height: calc(var(--wager-min-height) + 2 * var(--frame-inset));
+  --number-min-height: clamp(24px, calc(var(--unit-y) * 3.8), 43px);
+  --board-min-height: calc(4 * var(--wager-min-height) + var(--number-min-height) + 4 * var(--subgrid-gap) + 2 * var(--frame-inset));
+  --field-min-height: calc(var(--table-number-size) * 1.59 + var(--token-size) + 7px + 2 * var(--frame-inset));
+  --odds-share: 12%;
+  /* FIELD occupies 78% of the available row after its shared gap. */
+  --read-axis: calc(39cqw - .39 * var(--grid-gap));
+  --inner-read-axis: calc(var(--read-axis) - var(--frame-inset) - 1px);
+  display: grid;
+  container-type: inline-size;
+  grid-template-rows:
+    minmax(var(--board-min-height), 3.5fr)
+    minmax(var(--region-min-height), .59fr)
+    minmax(var(--field-min-height), 1.16fr)
+    repeat(2, minmax(var(--region-min-height), .66fr));
+  padding-top: calc(var(--puck-size) * .81 - 5px);
+  gap: var(--grid-gap);
+  min-width: 0;
+  min-height: 0;
+}
+
+.number-board {
+  position: relative;
+  display: grid;
+  grid-template-rows: minmax(0,1fr);
+  /* The measured playable-area ratio is independent of token occupancy. */
+  grid-template-columns: repeat(6,minmax(0,1fr)) var(--dc-width, calc(100% * var(--come-weight) / var(--board-weight)));
+  gap: var(--grid-gap);
+  min-height: 0;
+  min-width: 0;
+}
+
+.number-column {
+  position: relative;
+  display: grid;
+  grid-template-rows:
+    minmax(var(--wager-min-height), .78fr)
+    minmax(var(--wager-min-height), .70fr)
+    minmax(var(--number-min-height), 1fr)
+    minmax(var(--wager-min-height), .70fr)
+    minmax(var(--wager-min-height), .79fr);
+  gap: var(--subgrid-gap);
+  min-height: 0;
+  min-width: 0;
+}
+
+.dont-come-column {
+  position: relative;
+  display: grid;
+  min-width: 0;
+  min-height: 0;
+}
+
+.travel-row {
+  display: grid;
+  grid-template-columns: repeat(2,minmax(0,1fr));
+  gap: var(--subgrid-gap);
+  min-height: 0;
+  min-width: 0;
+}
+
+.place-buy, .big-pair {
+  display: grid;
+  grid-template-columns: repeat(2,minmax(0,1fr));
+  gap: var(--subgrid-gap);
+  min-height: 0;
+  min-width: 0;
+}
+
+.field-row {
+  display: grid;
+  grid-template-columns: minmax(0,1fr) calc((100% - var(--grid-gap)) * .22);
+  gap: var(--grid-gap);
+  min-height: 0;
+}
+
+.line-row {
+  display: grid;
+  grid-template-columns: var(--odds-share) minmax(0,1fr);
+  gap: var(--subgrid-gap);
+  min-height: 0;
+}
+
+/* Structural frames are distinct from the interactive wager borders.
+   One perimeter and one inset system for every collection. */
+.collection-frame {
+  border: var(--structural-border) solid var(--structural-bronze);
+  border-radius: var(--structural-radius);
+  padding: var(--structural-gutter);
+  min-width: 0;
+  min-height: 0;
+}
+
+.single-wager-frame {
+  display: grid;
+  grid-template: minmax(0,1fr) / minmax(0,1fr);
+}
+
+.marquee {
+  border: var(--structural-border) solid var(--structural-bronze);
+  border-radius: var(--structural-radius);
+}
+
+.number-cell {
+  display: grid;
+  place-items: center;
+  min-height: 0;
+  background: var(--number-felt);
+  color: var(--fossil-gold);
+  border: 1px solid #93a598;
+  border-radius: 3px;
+}
+
+.number-cell strong {
+  font-size: clamp(24px, calc(var(--unit-y) * 3.8), 43px);
+  line-height: 1;
+  font-variant-numeric: tabular-nums;
+}
+
+.number-cell.marked {
+  background: var(--point-felt);
+  color: var(--point-ink);
+  border-color: var(--accent);
+}
+
+/* Rail retains the original 1:1.85 ratio. Labels/engravings center in each cell. */
+
+.propositions {
+  display: grid;
+  grid-template-rows: var(--specialty-tab-height, 34px) minmax(0,1fr);
+  gap: var(--grid-gap);
+  margin-inline: calc(var(--grid-gap) / 2);
+  min-width: 0;
+  min-height: 0;
+}
+
+.prop-group {
+  background: var(--specialty-ground);
+  display: grid;
+  grid-template-rows: min-content minmax(0,1fr);
+  gap: var(--subgrid-gap);
+  min-height: 0;
+  min-width: 0;
+}
+
+.prop-heading, .prop-section-title {
+  color: var(--purple-lavender);
+  font-size: var(--section-heading-size);
+  font-weight: var(--weight-heading);
+  letter-spacing: 1.5px;
+  line-height: 1.1;
+  white-space: nowrap;
+}
+

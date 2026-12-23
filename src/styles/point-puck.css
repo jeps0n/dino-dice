@@ -1,0 +1,65 @@
+.point-puck-layer {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  z-index: 4;
+}
+
+.puck-anchor,
+.puck {
+  position: absolute;
+  width: var(--puck-size);
+  height: var(--puck-size);
+  pointer-events: none;
+  transition-property: none;
+}
+
+.puck-anchor {
+  top: calc(var(--puck-size) * -.81 + 5px);
+  left: 50%;
+  transform: translateX(-50%);
+  visibility: hidden;
+}
+
+.puck {
+  display: grid;
+  place-items: center;
+  z-index: 4;
+  border: 2px solid #f4f2e8;
+  border-radius: 50%;
+  font-size: clamp(13px, calc(var(--unit-y) * 1.9), 19px);
+  font-weight: 900;
+}
+
+.puck.off {
+  background: #151515;
+  color: #fff;
+}
+
+.puck.on {
+  background: #f4f2e8;
+  border-color: #111;
+  color: #111;
+}
+
+.reset-point {
+  position: absolute;
+  z-index: 5;
+  top: calc(var(--structural-border) * -.5);
+  left: 50%;
+  transform: translate(-50%, -50%);
+  padding: 4px 9px;
+  border: 1px solid var(--secondary-button-edge);
+  border-radius: 999px;
+  background: var(--purple-detail);
+  color: var(--fossil-ivory);
+  font-size: clamp(9px, calc(var(--unit-y) * 1.15), 12px);
+  font-weight: 750;
+  line-height: 1.2;
+  letter-spacing: .5px;
+  white-space: nowrap;
+}
+
+.reset-point:hover {
+  box-shadow: var(--hover-perimeter);
+}

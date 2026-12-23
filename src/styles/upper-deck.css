@@ -1,0 +1,18 @@
+.upper-deck {
+  display: grid;
+  grid-template-columns: minmax(0,21%) minmax(0,31%) minmax(0,1fr);
+  gap: 12px;
+  min-height: 0;
+  min-width: 0;
+}
+
+.dice-tray, .roll-history, .marquee {
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  min-width: 0;
+  min-height: 0;
+  background: #222c26;
+  border: 1px solid #526256;
+  border-radius: 6px;
+}

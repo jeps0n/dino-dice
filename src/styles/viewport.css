@@ -1,0 +1,144 @@
+.environment {
+  position: fixed;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  background: radial-gradient(ellipse at 8% 20%, #394137 0%, transparent 40%),
+    radial-gradient(ellipse at 94% 90%, #403526 0%, transparent 48%), #171e19;
+}
+
+.viewport-frame {
+  width: var(--fit-width);
+  height: var(--fit-height);
+  position: relative;
+  overflow: visible;
+}
+
+.app-shell {
+  position: absolute;
+  inset: 0 auto auto 0;
+  width: var(--frame-width);
+  height: var(--frame-height);
+  transform: scale(var(--fit-scale));
+  transform-origin: top left;
+  display: grid;
+  grid-template-rows: 35px minmax(0, 1fr);
+  gap: 8px;
+}
+
+.outer-header, .shell-header, .header-balances {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  min-width: 0;
+}
+
+.virtual-note {
+  color: var(--muted);
+  font-size: 11px;
+  letter-spacing: var(--tracking-support);
+}
+
+.machine {
+  position: relative;
+  --cabinet-inset: clamp(9px, calc(var(--unit-y) * 1.3), 13px);
+  display: grid;
+  grid-template-rows: 44px var(--upper-deck-height) minmax(0,1fr) clamp(67px, calc(var(--unit-y) * 8.1), 85px);
+  gap: clamp(6px, calc(var(--unit-y) * .9), 9px);
+  min-height: 0;
+  min-width: 0;
+  padding: var(--cabinet-inset);
+  border: 1px solid #777e67;
+  border-radius: 13px;
+  background: #171f1c;
+}
+
+.brand {
+  display: flex;
+  align-items: baseline;
+  padding-inline-end: 175px;
+  min-width: 0;
+}
+
+.brand h1 {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  margin: 0;
+  font-size: var(--brand-size);
+  letter-spacing: -.045em;
+  white-space: nowrap;
+}
+
+.dino-egg {
+  width: clamp(21px, calc(var(--unit-x) * 2), 34px);
+  height: auto;
+  flex: none;
+}
+
+.shell-header {
+  display: grid;
+  grid-template-columns: max-content minmax(0, 1fr) max-content;
+}
+
+.recessed-display {
+  background: var(--display-ground);
+  border: 1px solid var(--display-edge);
+  border-radius: 5px;
+  box-shadow: var(--recess-shadow);
+  display: grid;
+  place-items: center;
+  overflow: hidden;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+  line-height: 1;
+}
+
+.win-display {
+  justify-self: center;
+  background: color-mix(in srgb, var(--win-ground) var(--win-warmth, 0%), var(--display-ground));
+  height: 38px;
+  padding-inline: 8px;
+  width: min(100%, 340px);
+  min-width: 0;
+  overflow: hidden;
+  color: var(--display-gold);
+  font-size: clamp(15px, calc(var(--unit-x) * 1.6), 23px);
+  font-weight: 750;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.readout-ink {
+  display: block;
+  line-height: 1;
+  width: max-content;
+  white-space: nowrap;
+}
+
+.win-display .readout-ink {
+  animation: win-appear 240ms ease-out;
+}
+
+@keyframes win-appear {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+
+.machine-content {
+  display: contents;
+}
+
+/* Messages use the same fixed readout as winning returns. */
+.win-display .table-message {
+  font-size: clamp(10px, calc(var(--unit-x) * .92), 13px);
+  font-weight: 650;
+  line-height: 1.2;
+  white-space: normal;
+  text-align: center;
+  color: var(--purple-lavender);
+}
+
+.win-display[data-tone="warning"] .table-message { color: var(--validation-ink); }
+.win-display[data-tone="countdown"] .table-message { color: var(--bonus-heading-ink); }

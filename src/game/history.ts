@@ -1,0 +1,39 @@
+import { HOUSE_RULES, type Point } from './gameConfig';
+
+export type PointBeforeRoll = Point | null;
+export interface RollRecord {
+  total: number;
+  pointBefore: PointBeforeRoll;
+}
+export type RollTone = 'blue' | 'red' | 'neutral';
+export type RollAnnouncement = 'WINNER' | 'CRAPS' | 'OUT' | null;
+
+export const appendRoll = (history: readonly RollRecord[], total: number, pointBefore: PointBeforeRoll): RollRecord[] =>
+  [{ total, pointBefore }, ...history].slice(0, HOUSE_RULES.history.capacity);
+
+export function rollTone({ total, pointBefore }: RollRecord): RollTone {
+  if (pointBefore === null) return HOUSE_RULES.history.blueComeOut.some(value => total === value) ? 'blue' : 'neutral';
+  return total === HOUSE_RULES.history.sevenOut ? 'red' : total === pointBefore ? 'blue' : 'neutral';
+}
+
+export function rollAnnouncement(record: RollRecord | undefined): RollAnnouncement {
+  if (!record) return null;
+  if (record.pointBefore === null) {
+    if (record.total === 7 || record.total === 11) return 'WINNER';
+    if (record.total === 2 || record.total === 3 || record.total === 12) return 'CRAPS';
+    return null;
+  }
+  if (record.total === HOUSE_RULES.history.sevenOut) return 'OUT';
+  return record.total === record.pointBefore ? 'WINNER' : null;
+}
+
+export const maxHistoryOffset = (count: number, visible = HOUSE_RULES.history.visible): number =>
+  Math.max(0, count - visible);
+
+export function nextHistoryOffset(offset: number, count: number, direction: -1 | 1): number {
+  const max = maxHistoryOffset(count);
+  const advance = HOUSE_RULES.history.advance;
+  // A short final page reverses to the same preceding window.
+  if (direction === -1 && offset === max && max % advance) return max - max % advance;
+  return Math.max(0, Math.min(max, offset + direction * advance));
+}

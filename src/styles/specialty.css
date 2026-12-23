@@ -1,0 +1,231 @@
+/* The rail's outer tracks remain fixed; only its internal wager surfaces change. */
+.hardways-grid, .horn-grid, .one-roll-grid {
+  display: grid;
+  min-width: 0;
+  min-height: 0;
+  gap: var(--subgrid-gap);
+}
+
+.hardways-grid, .horn-grid {
+  grid-template: repeat(2, minmax(0, 1fr)) / repeat(2, minmax(0, 1fr));
+}
+
+.one-roll-grid {
+  grid-template-rows:
+    minmax(calc(var(--token-size) + 4px), .7fr)
+    minmax(0, 3.2fr)
+    minmax(calc(var(--token-size) + 4px), .7fr)
+    minmax(calc(var(--token-size) + 4px), .7fr);
+}
+
+.payout-label {
+  color: var(--fossil-gold);
+  font-size: clamp(7px, calc(var(--unit-x) * .65), 10px);
+  font-weight: 500;
+  letter-spacing: .15px;
+  line-height: 1.1;
+  white-space: nowrap;
+}
+
+.prop-cell {
+  letter-spacing: .45px;
+}
+
+.prop-cell .zone-label {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 2px;
+}
+
+.engraved-region .zone-content {
+  position: absolute;
+  top: 50%;
+  transform: translate(-50%, -50%);
+}
+
+.engraved-region .engraved-total {
+  color: var(--engraving-number);
+}
+
+.engraved-region.token-left {
+  --token-x: var(--token-x-edge);
+}
+
+.engraved-region.token-right {
+  --token-x: calc(100% - var(--token-x-edge));
+}
+
+.engraved-region.token-left .zone-content {
+  left: max(50%, calc(var(--token-x-edge) + var(--token-size) / 2 + var(--engraved-pair-width) / 2 + 2px));
+}
+
+.engraved-region.token-right .zone-content {
+  left: min(50%, calc(100% - var(--token-x-edge) - var(--token-size) / 2 - var(--engraved-pair-width) / 2 - 2px));
+}
+
+/* A separate centered HORN button fits the four clipped corners.
+   clip-path clips hit testing as well as paint, unlike a covering overlay. */
+.horn-grid {
+  position: relative;
+  --horn-width: calc(var(--token-size) + 24px);
+  --horn-height: calc(var(--token-size) + 24px);
+  --notch-width: calc(var(--horn-width) / 2);
+  --notch-height: calc(var(--horn-height) / 2);
+}
+
+.horn-top-left {
+  clip-path: polygon(0 0, 100% 0, 100% calc(100% - var(--notch-height)), calc(100% - var(--notch-width)) calc(100% - var(--notch-height)), calc(100% - var(--notch-width)) 100%, 0 100%);
+}
+
+.horn-top-right {
+  clip-path: polygon(0 0, 100% 0, 100% 100%, var(--notch-width) 100%, var(--notch-width) calc(100% - var(--notch-height)), 0 calc(100% - var(--notch-height)));
+}
+
+.horn-bottom-left {
+  clip-path: polygon(0 0, calc(100% - var(--notch-width)) 0, calc(100% - var(--notch-width)) var(--notch-height), 100% var(--notch-height), 100% 100%, 0 100%);
+}
+
+.horn-bottom-right {
+  clip-path: polygon(var(--notch-width) 0, 100% 0, 100% 100%, 0 100%, 0 var(--notch-height), var(--notch-width) var(--notch-height));
+}
+
+.horn-center {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  transform: translate(-50%, -50%);
+  width: var(--horn-width);
+  height: var(--horn-height);
+  --token-x: 50%;
+}
+
+.horn-center .zone-label { letter-spacing: 1.15px; }
+
+.horn-center .zone-content {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  transform: translate(-50%, -50%);
+}
+
+.prop-strip {
+  --token-x: calc(100% - var(--token-x-edge));
+}
+
+.prop-strip .zone-content {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  transform: translate(-50%, -50%);
+}
+
+/* Both views occupy the same fixed rail track. Tab totals do not affect size. */
+.specialty-tabs {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--subgrid-gap);
+  min-width: 0;
+}
+
+.specialty-tabs button {
+  display: grid;
+  grid-template-rows: 1fr 1fr;
+  align-items: center;
+  justify-items: center;
+  min-width: 0;
+  padding: 2px;
+  background: var(--specialty-ground);
+  border: 1px solid var(--specialty-edge);
+  border-radius: 3px;
+  color: var(--fossil-gold);
+  font-size: clamp(8px, calc(var(--unit-x) * .69), 10px);
+  line-height: 1;
+  white-space: nowrap;
+}
+
+.specialty-tab-count {
+  display: grid;
+  place-items: center;
+  width: 100%;
+  min-width: 0;
+  font-variant-numeric: tabular-nums;
+  font-size: var(--secondary-label-size);
+}
+
+.specialty-tabs button[aria-selected="true"] {
+  background: var(--purple-detail);
+  border-color: var(--purple-master);
+  color: var(--fossil-ivory);
+}
+
+.specialty-panel, .classic-specialty {
+  display: grid;
+  min-width: 0;
+  min-height: 0;
+}
+
+.specialty-panel { container-type: size; }
+
+.classic-specialty {
+  grid-template-rows: minmax(0,1fr) minmax(0,1.85fr);
+  gap: var(--grid-gap);
+}
+
+.hop-panel {
+  display: grid;
+  grid-template-rows: min-content repeat(8, minmax(0, 1fr));
+  gap: var(--subgrid-gap);
+  background: var(--specialty-ground);
+}
+
+.hop-row {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--subgrid-gap);
+  min-height: 0;
+  min-width: 0;
+}
+
+.hop-sevens {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+}
+
+.hop-panel .prop-cell .zone-label {
+  gap: 1px;
+}
+
+/* The split seven identities share one optically centered group. */
+.hop-sevens .prop-cell {
+  container-type: inline-size;
+  --hop-payout-height: calc(clamp(7px, calc(var(--unit-x) * .65), 10px) * 1.1);
+  --token-y: calc(50% - (var(--hop-payout-height) + 2px) / 2);
+}
+
+.hop-sevens .zone-content {
+  left: 50%;
+  top: 50%;
+  width: 100%;
+}
+
+.hop-sevens .zone-label {
+  position: relative;
+  display: grid;
+  grid-template-rows: var(--token-size) var(--hop-payout-height);
+  justify-items: center;
+  align-items: center;
+  gap: 2px;
+}
+
+.hop-sevens .engraved-pair {
+  grid-area: 1 / 1;
+  gap: calc(var(--token-size) + 2px);
+}
+
+.hop-sevens .engraved-die {
+  width: min(var(--engraved-die-size), calc((100cqw - var(--token-size) - 6px) / 2));
+}
+
+.hop-sevens .engraved-total { grid-area: 1 / 1; }
+.hop-sevens .payout-label { grid-area: 2 / 1; }

@@ -1,0 +1,213 @@
+:root {
+  --dev-accent: #83adb0;
+  --dev-border: #536d70;
+  --dev-surface: #344448;
+  --dev-dark: #202d31;
+}
+
+.dev-dialog {
+  color: #d0d9c2;
+  background: var(--dev-dark);
+  border: 2px solid var(--dev-border);
+  border-radius: 10px;
+  width: 440px;
+  padding: 16px 20px;
+}
+
+.dev-dialog::backdrop {
+  background: #0009;
+}
+
+.dev-dialog header, .dev-total {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.dev-dialog header {
+  position: absolute;
+  top: 12px;
+  right: 12px;
+}
+
+.dev-next-roll {
+  display: grid;
+  place-items: center;
+  align-content: center;
+  gap: 3px;
+  height: 86px;
+  margin: 0;
+  padding: 5px 40px;
+  border: 1px solid var(--dev-border);
+  border-radius: 5px;
+  background: #26363b;
+  color: var(--bonus-heading-ink);
+  font-size: 12px;
+  letter-spacing: 1.5px;
+}
+
+.dev-next-roll strong {
+  font-size: 38px;
+  font-weight: 900;
+  line-height: 1;
+  font-variant-numeric: tabular-nums;
+}
+
+.dev-next-roll.committed {
+  color: var(--dev-accent);
+  border-color: var(--dev-border);
+}
+
+.dev-dialog fieldset {
+  border: 0;
+  margin: 9px 0;
+  padding: 0;
+  min-width: 0;
+}
+
+.dev-dialog legend {
+  margin-bottom: 6px;
+}
+
+.dev-faces {
+  display: grid;
+  grid-template-columns: repeat(6, 1fr);
+  gap: 5px;
+}
+
+.dev-faces button {
+  background: var(--dev-surface);
+  color: #84969e;
+  border: 1px solid var(--dev-border);
+  border-radius: 4px;
+  aspect-ratio: 1;
+  padding: 6px;
+}
+
+.dev-faces button[aria-pressed="true"] {
+  background: var(--dev-accent);
+  color: var(--dev-dark);
+}
+
+.dev-face .engraved-pair {
+  color: inherit;
+}
+
+.dev-face .engraved-die {
+  width: 100%;
+}
+
+.dev-face .engraved-die + .engraved-die {
+  display: none;
+}
+
+.dev-total strong {
+  color: var(--dev-accent);
+}
+
+/* Both actions occupy fixed tracks, independent of state or label length. */
+.dev-actions {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px;
+  margin-top: 10px;
+}
+
+.dev-arm { grid-column: 2; grid-row: 1; }
+.dev-disarm-slot { grid-column: 1; grid-row: 1; }
+
+.dev-action {
+  display: grid;
+  place-items: center;
+  width: 100%;
+  height: 40px;
+  padding: 0 8px;
+  border: 1px solid var(--dev-border);
+  border-radius: 5px;
+  font-size: 13px;
+  font-weight: 800;
+  letter-spacing: .5px;
+  line-height: 1;
+  white-space: nowrap;
+  background: var(--dev-surface);
+  color: var(--dev-accent);
+}
+
+.dev-arm {
+  --button-fill: var(--dev-accent);
+  background: var(--button-fill);
+  color: var(--dev-dark);
+}
+
+.dev-dialog .utility-button {
+  color: var(--dev-accent);
+  border-color: var(--dev-border);
+  --button-fill: var(--dev-surface);
+  background: var(--button-fill);
+}
+
+.dev-dialog .close {
+  width: 34px;
+  height: 36px;
+}
+
+.roll.dev-armed {
+  background: var(--dev-accent);
+  color: var(--dev-dark);
+  border-color: var(--dev-border);
+}
+
+
+.roll.dev-armed:hover:not(:disabled),
+.dev-faces button:hover:not(:disabled),
+.dev-action:hover:not(:disabled) {
+  border-color: var(--purple-master);
+  box-shadow: var(--hover-perimeter);
+}
+
+.roll.dev-armed:hover:not(:disabled) {
+  background: var(--dev-accent);
+}
+
+.dev-dots {
+  display: inline-block;
+  width: 1.4em;
+  text-align: left;
+}
+
+.dev-action.registering, .dev-action.confirmed {
+  opacity: 1;
+  box-shadow: var(--hover-perimeter);
+}
+
+.dev-action.registering {
+  background: var(--purple-lavender);
+  color: var(--dev-dark);
+}
+
+/* Visual transforms and background paint cannot resize the fixed tracks. */
+.dev-value-pulse, .dev-panel-pulse {
+  --pulse-duration: calc(var(--pulse-grow) + var(--pulse-settle));
+  animation-duration: var(--pulse-duration);
+  animation-delay: var(--pulse-delay);
+  animation-timing-function: ease-in-out;
+  animation-fill-mode: forwards;
+}
+
+.dev-value-pulse { animation-name: dev-value-confirm; }
+.dev-panel-pulse { animation-name: dev-panel-confirm; }
+
+@keyframes dev-value-confirm {
+  0%, 100% { transform: scale(1); color: inherit; }
+  41.6667% { transform: scale(1.12); color: var(--display-gold); }
+}
+
+@keyframes dev-panel-confirm {
+  0%, 100% { background-color: #26363b; }
+  41.6667% { background-color: var(--purple-detail); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .dev-value-pulse, .dev-panel-pulse { animation: none; }
+}
