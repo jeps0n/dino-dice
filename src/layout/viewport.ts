@@ -48,7 +48,14 @@ type Rectangle = ReturnType<typeof landscapeDimensions>;
  * The allowances cover the measured phone browser composition; actual visible
  * measurements always constrain the fit further. Fullscreen and standalone
  * windows do not need the tab chrome allowance. */
-const PHONE_BROWSER_CHROME = { long: 204, short: 80 } as const;
+const PHONE_BROWSER_CHROME = {
+  long: 204,
+  short: 80,
+  // Normalized center offsets measured in a phone browser tab. Browsers
+  // expose the visible dimensions, not the physical positions of their bars.
+  centerX: 40,
+  centerY: 20,
+} as const;
 
 export function mobileScreenEnvelope(width: number, height: number, phoneBrowser: boolean): Rectangle {
   const screen = landscapeDimensions(width, height);
@@ -90,5 +97,42 @@ export function commonMobileEnvelope(envelope: Rectangle, width: number, height:
   return {
     width: Math.min(envelope.width, available.width),
     height: Math.min(envelope.height, available.height),
+  };
+}
+
+
+/** Place the unchanged cabinet at one screen-relative anchor. Browser chrome
+ * is asymmetric: portrait subtracts from the long axis, landscape from the
+ * short axis. Estimate the visible center from the shared chrome envelope,
+ * then constrain the translation to the actual safe rectangle. */
+export function mobileCabinetOffset(
+  screen: Rectangle,
+  safe: { width: number; height: number; centerX: number; centerY: number },
+  fit: ReturnType<typeof fitMobileViewport>,
+  portrait: boolean,
+  phoneBrowser: boolean,
+) {
+  if (!phoneBrowser) return { x: 0, y: 0 };
+
+  const safeSize = landscapeDimensions(safe.width, safe.height);
+  const chrome = PHONE_BROWSER_CHROME;
+  // The profile measures the safe rectangle, including device insets.
+  // Do not count those insets again if the browser includes them in its
+  // visual viewport. On the other axis use the measured safe-area offset.
+  const safeCenterX = portrait
+    ? Math.max(0, screen.width - safeSize.width) * chrome.centerX / chrome.long
+    : safe.centerX;
+  const safeCenterY = portrait
+    ? safe.centerX
+    : Math.max(0, screen.height - safeSize.height) * chrome.centerY / chrome.short;
+  const gutter = fit.scale * (MOBILE_EXIT.size + MOBILE_EXIT.gap + MOBILE_EXIT.edgeClearance);
+  const exitTop = fit.scale * (MOBILE_EXIT.size / 2 + MOBILE_EXIT.rise - 35 / 2 + MOBILE_EXIT.edgeClearance);
+  const roomX = Math.max(0, (safeSize.width - fit.renderedWidth) / 2 - gutter);
+  const roomY = Math.max(0, (safeSize.height - fit.renderedHeight) / 2 - exitTop);
+  const clamp = (value: number, room: number) => Math.max(-room, Math.min(room, value));
+
+  return {
+    x: clamp(chrome.centerX - safeCenterX, roomX),
+    y: clamp(chrome.centerY - safeCenterY, roomY),
   };
 }

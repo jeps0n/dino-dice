@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { fitViewport, fitMobileViewport, MOBILE_EXIT, MOBILE_CABINET, VIEWPORT, mobileScreenEnvelope, commonMobileEnvelope } from '../../src/layout/viewport';
+import { fitViewport, fitMobileViewport, MOBILE_EXIT, MOBILE_CABINET, VIEWPORT, mobileScreenEnvelope, commonMobileEnvelope, mobileCabinetOffset } from '../../src/layout/viewport';
 
 const VIEWPORTS = [
   [1920, 1149], [1920, 928], [1920, 1080], [1440, 900], [1366, 768],
@@ -100,4 +100,44 @@ describe('One fixed mobile composition', () => {
       expect(fit.renderedHeight).toBeLessThanOrEqual(Math.min(width,height));
     },
   );
+});
+
+
+describe('Shared mobile screen anchor', () => {
+  const screen = { width: 956, height: 440 };
+  const envelope = mobileScreenEnvelope(screen.width, screen.height, true);
+
+  it('aligns the measured phone browser rectangles without changing scale', () => {
+    const landscape = { width: 832, height: 360 };
+    const portrait = { width: 440, height: 752 };
+    const a = fitMobileViewport(landscape.width, landscape.height, envelope);
+    const b = fitMobileViewport(portrait.width, portrait.height, envelope);
+    expect(a.scale).toBe(b.scale);
+    const offset = (visible: typeof landscape, fit: typeof a, rotated: boolean) =>
+      mobileCabinetOffset(screen, { ...visible, centerX: 0, centerY: 0 }, fit, rotated, true);
+    const natural = offset(landscape, a, false);
+    const rotated = offset(portrait, b, true);
+    expect(natural.x).toBeCloseTo(40);
+    expect(natural.y).toBeCloseTo(0);
+    expect(rotated.x).toBeCloseTo(0);
+    expect(rotated.y).toBeCloseTo(20);
+    // The measured physical visible centers, expressed in landscape coordinates.
+    expect(478 + natural.x).toBeCloseTo(518 + rotated.x);
+    expect(240 + natural.y).toBeCloseTo(220 + rotated.y);
+  });
+
+  it('clamps the anchor within a smaller actual viewport without changing the fit', () => {
+    const safe = { width: 700, height: 300, centerX: 25, centerY: 15 };
+    const fit = fitMobileViewport(safe.width, safe.height, envelope);
+    const offset = mobileCabinetOffset(screen, safe, fit, false, true);
+    const gutter = fit.scale * (MOBILE_EXIT.size + MOBILE_EXIT.gap + MOBILE_EXIT.edgeClearance);
+    expect(Math.abs(offset.x) + fit.renderedWidth / 2 + gutter).toBeLessThanOrEqual(safe.width / 2 + .00001);
+    expect(Math.abs(offset.y) + fit.renderedHeight / 2).toBeLessThanOrEqual(safe.height / 2);
+  });
+
+  it('does not alter non-phone-browser or fullscreen positioning', () => {
+    const safe = { ...screen, centerX: 0, centerY: 0 };
+    expect(mobileCabinetOffset(screen, safe, fitMobileViewport(956, 440), false, false))
+      .toEqual({ x: 0, y: 0 });
+  });
 });

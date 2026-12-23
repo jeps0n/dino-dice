@@ -517,11 +517,11 @@ def unequal_phone_pixels(browser):
     from PIL import Image, ImageChops, ImageStat
 
     width, height = 956, 440
-    # Approximate visible bounds measured from the phone screenshots, in CSS px.
+    # Visible bounds measured from the phone screenshots, in CSS px.
     cases = [
         ("landscapePrimary", 90, width, height, 832, 360, 62, 60),
         ("landscapeSecondary", 270, width, height, 832, 360, 62, 60),
-        ("portraitPrimary", 0, height, width, 440, 753, 0, 61),
+        ("portraitPrimary", 0, height, width, 440, 752, 0, 62),
     ]
     reference = None
     for first in (0, 2):
@@ -532,6 +532,7 @@ def unequal_phone_pixels(browser):
         cdp = page.context.new_cdp_session(page)
         captures = []
         geometry = []
+        crop = None
         for index in ([0,1,2] if first == 0 else [2,0,1]):
             name, angle, w, h, vw, vh, x, y = cases[index]
             cdp.send("Emulation.setDeviceMetricsOverride", {
@@ -575,7 +576,7 @@ def unequal_phone_pixels(browser):
                   r.right<=safe.right+.1 && r.bottom<=safe.bottom+.1;
               });
               return {base,contained,scale:Number(getComputedStyle(shell).getPropertyValue('--fit-scale')),
-                nodes:nodes.map(e=>{const r=normalize(e.getBoundingClientRect());return [r[0]-base[0],r[1]-base[1],r[2],r[3]];})};
+                nodes:nodes.map(e=>normalize(e.getBoundingClientRect()))};
             }""")
             assert metrics["contained"]
             assert abs(metrics["scale"] - 752/1748) < .00001, metrics["scale"]
@@ -584,8 +585,8 @@ def unequal_phone_pixels(browser):
             assert raw.size == (w*3,h*3)
             if h > w:
                 raw = raw.transpose(Image.Transpose.ROTATE_270)
-            # Crop the cabinet plus right exit gutter at full physical resolution.
-            # Translation only: no scaling, interpolation, or distortion.
+            # Reuse the exact same physical crop for every orientation.
+            # No per-image translation, interpolation or resizing.
             bx,by,bw,bh = metrics["base"]
             x0 = round(bx*3)
             y0 = round((by-32*metrics["scale"])*3)
@@ -593,7 +594,11 @@ def unequal_phone_pixels(browser):
             ch = round((bh+32*metrics["scale"])*3)
             # Keep the crop within the screenshot; top padding is the shared X clearance.
             assert x0>=0 and y0>=0 and x0+cw<=raw.width and y0+ch<=raw.height
-            captures.append((name,raw.crop((x0,y0,x0+cw,y0+ch))))
+            bounds = (x0,y0,x0+cw,y0+ch)
+            if crop is None:
+                crop = bounds
+            assert bounds == crop, (name, bounds, crop)
+            captures.append((name,raw.crop(crop)))
         for i in range(1,len(captures)):
             delta = max(abs(a-b) for r,s in zip(geometry[0],geometry[i]) for a,b in zip(r,s))
             assert len(geometry[0]) == len(geometry[i]) and delta < .05, delta

@@ -97,6 +97,12 @@
   height: var(--exit-icon);
 }
 
+/* Translate the entire composition together, including its header and wagers. */
+.mobile-cabinet .viewport-frame {
+  left: var(--cabinet-offset-x, 0px);
+  top: var(--cabinet-offset-y, 0px);
+}
+
 /* Anchor the exit independently so My Pocket keeps its cabinet alignment. */
 .mobile-cabinet .outer-header-actions {
   position: relative;
@@ -124,8 +130,8 @@
 
 .mobile-cabinet .odds-dialog {
   position: absolute;
-  top: 50%;
-  left: 50%;
+  top: calc(50% + var(--cabinet-offset-y, 0px));
+  left: calc(50% + var(--cabinet-offset-x, 0px));
 }
 
 .mobile-exit-dialog {

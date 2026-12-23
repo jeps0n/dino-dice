@@ -1,5 +1,5 @@
 import { useLayoutEffect, useRef, useState, type CSSProperties, type ReactNode } from 'react';
-import { fitViewport, fitMobileViewport, MOBILE_EXIT, landscapeDimensions, mobileScreenEnvelope, commonMobileEnvelope } from './viewport';
+import { fitViewport, fitMobileViewport, MOBILE_EXIT, landscapeDimensions, mobileScreenEnvelope, commonMobileEnvelope, mobileCabinetOffset } from './viewport';
 
 function currentViewport() {
   return typeof window === 'undefined' ? fitViewport(1440, 900) :
@@ -11,6 +11,7 @@ function currentViewport() {
 export function ViewportFrame({ children, overlays, embedded = false }: { children: ReactNode; overlays: ReactNode; embedded?: boolean }) {
   const [fit, setFit] = useState(currentViewport);
   const [pocketScale, setPocketScale] = useState(fit.modalScale);
+  const [mobileOffset, setMobileOffset] = useState({ x: 0, y: 0 });
   const environment = useRef<HTMLDivElement>(null);
   useLayoutEffect(() => {
     const element = environment.current;
@@ -39,12 +40,29 @@ export function ViewportFrame({ children, overlays, embedded = false }: { childr
       }
       // Contain the current viewport immediately. Only retain settled geometry,
       // so an intermediate resize during rotation cannot permanently shrink it.
-      setFit(fitMobileViewport(width, height, common));
+      const applyFit = () => {
+        const next = fitMobileViewport(width, height, common);
+        const outer = element.closest('.mobile-experience')?.getBoundingClientRect();
+        const safe = safeArea?.getBoundingClientRect();
+        setFit(next);
+        setMobileOffset(mobileCabinetOffset(
+          screenSize,
+          {
+            width, height,
+            centerX: outer && safe ? (safe.left + safe.right - outer.left - outer.right) / 2 : 0,
+            centerY: outer && safe ? (safe.top + safe.bottom - outer.top - outer.bottom) / 2 : 0,
+          },
+          next,
+          window.matchMedia('(orientation: portrait)').matches,
+          phoneBrowser,
+        ));
+      };
+      applyFit();
       clearTimeout(settle);
       settle = setTimeout(() => {
         if (!common) return;
         common = commonMobileEnvelope(common, width, height);
-        setFit(fitMobileViewport(width, height, common));
+        applyFit();
       }, 180);
       setPocketScale(fitViewport(width, height).modalScale);
     };
@@ -76,6 +94,8 @@ export function ViewportFrame({ children, overlays, embedded = false }: { childr
     '--dialog-scale': fit.modalScale,
     ...(embedded ? {
       '--pocket-scale': pocketScale,
+      '--cabinet-offset-x': `${mobileOffset.x}px`,
+      '--cabinet-offset-y': `${mobileOffset.y}px`,
       '--exit-size': `${MOBILE_EXIT.size}px`,
       '--exit-gap': `${MOBILE_EXIT.gap}px`,
       '--exit-rise': `${MOBILE_EXIT.rise}px`,
