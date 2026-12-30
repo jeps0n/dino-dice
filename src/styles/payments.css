@@ -12,7 +12,9 @@
   transform: translate(-50%, -50%);
   display: grid;
   place-items: center;
-  border: 2px dashed #fff0c8;
+  --token-rim: var(--fossil-ivory);
+  --token-striation-width: 2px;
+  border: var(--token-striation-width) dashed var(--token-rim);
   border-radius: 50%;
   background: #e5c98d;
   color: #201a11;

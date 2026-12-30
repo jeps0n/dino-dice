@@ -76,3 +76,21 @@ describe('Shared visual system', () => {
     expect(controls).toContain('grid-template-columns: max-content 3.5ch');
   });
 });
+
+describe('Shared token rims and message display', () => {
+  it('connects existing striations with a perimeter without changing disc bounds', () => {
+    const controls = readStyle('controls');
+    const payments = readStyle('payments');
+    expect(tokens).toContain(':is(.chip, .wager-token, .payment-chip)::after');
+    expect(tokens).toContain('border: 1px solid var(--token-rim)');
+    expect(tokens).toContain('inset: calc(-1 * var(--token-striation-width))');
+    expect(controls).toContain('--token-rim: var(--chip-edge, var(--muted-lavender))');
+    expect(foundation).toContain('--muted-lavender: #77717f');
+    expect(controls).toContain('outline: 3px solid var(--accent)');
+    expect(payments).toContain('border: var(--token-striation-width) dashed var(--token-rim)');
+  });
+  it('keeps table feedback on one line', () => {
+    const viewport = readStyle('viewport');
+    expect(viewport.match(/\.win-display \.table-message\s*\{([^}]+)\}/)?.[1]).toContain('white-space: nowrap');
+  });
+});

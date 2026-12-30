@@ -30,6 +30,7 @@ export function MobileExperience() {
       <main className="mobile-experience" ref={viewport}
         onContextMenu={event => event.preventDefault()}
         onDoubleClick={event => event.preventDefault()}>
+        <div className="mobile-stable-area" aria-hidden="true" />
         <div className="mobile-safe-area">
           <div className="mobile-cabinet" data-visible={playback.playing} inert={!playback.playing}>
             <App active={playback.playing} embedded />

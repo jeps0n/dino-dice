@@ -44,6 +44,17 @@ def check_limits(page):
         assert page.locator(".wager-limit-legend").count() == 1
         assert page.locator(".table-limit-summary").inner_text().split() == ["TABLE", "MAX", "3000"]
         assert not page.evaluate(READOUT_GEOMETRY), page.evaluate(READOUT_GEOMETRY)
+        assert page.evaluate("""() => {
+          const r = selector => document.querySelector(selector).getBoundingClientRect();
+          const label = r('.table-limit-summary'), chip = r('.chip:first-child');
+          const left = r('.last-win').right, right = r('.chip:last-child').right;
+          const center = (label.left + label.right) / 2;
+          const y = (label.top + label.bottom) / 2;
+          return Math.abs(y - (chip.top + chip.bottom) / 2) < .75 &&
+            Math.min(Math.abs(center - (left + chip.left) / 2),
+              Math.abs(center - (right + r('.clear').left) / 2)) < .75;
+        }"""), "TABLE MAX is not centered in either approved gap"
+
 
     def dismissed():
         assert toggle.get_attribute("aria-pressed") == "false"

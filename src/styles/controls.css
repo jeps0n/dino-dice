@@ -181,7 +181,10 @@
 }
 
 .chip {
-  border: 4px dashed var(--chip-edge,#b6c2bd);
+  --token-rim: var(--chip-edge, var(--muted-lavender));
+  --token-striation-width: 4px;
+  position: relative;
+  border: var(--token-striation-width) dashed var(--token-rim);
   border-radius: 50%;
   background: var(--chip-color,#eceee6);
   color: var(--chip-text,#172123);

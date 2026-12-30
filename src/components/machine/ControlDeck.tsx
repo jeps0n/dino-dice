@@ -1,5 +1,6 @@
 import { PreviousRollMetrics } from './PreviousRollMetrics';
 import { TokenMeter } from './TokenMeter';
+import { TableLimitSummary } from './TableLimitSummary';
 import { HOUSE_RULES } from '../../game/gameConfig';
 import type { Action, GameState } from '../../game/state';
 import { validateRoll } from '../../game/rules';
@@ -47,12 +48,7 @@ export function ControlDeck({ state, dispatch, onRoll, rolling, busy = rolling, 
         />
         <PreviousRollMetrics metrics={state.lastRoll} />
       </div>
-      {showLimits && (
-        <div className="table-limit-summary">
-          <span className="control-label">TABLE MAX</span>
-          <strong className="limit-maximum">{HOUSE_RULES.maximumTotal}</strong>
-        </div>
-      )}
+      {showLimits && <TableLimitSummary />}
       <div className="chip-picker" aria-label="Select wager denomination">
         {HOUSE_RULES.chipDenominations.map(amount => (
           <button

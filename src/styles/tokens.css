@@ -1,3 +1,13 @@
+/* Every disc uses its striation color for a continuous one-pixel perimeter. */
+:is(.chip, .wager-token, .payment-chip)::after {
+  content: "";
+  position: absolute;
+  inset: calc(-1 * var(--token-striation-width));
+  border: 1px solid var(--token-rim);
+  border-radius: inherit;
+  pointer-events: none;
+}
+
 /* Tokens and all status badges are absolute overlays. Anchor choices do not
    reserve rows or padding. Static labels can be obscured, never token values. */
 
@@ -12,7 +22,9 @@
   place-items: center;
   width: var(--token-size);
   height: var(--token-size);
-  border: 2px dashed #fff0c8;
+  --token-rim: var(--fossil-ivory);
+  --token-striation-width: 2px;
+  border: var(--token-striation-width) dashed var(--token-rim);
   border-radius: 50%;
   background: #c29c57;
   color: #201a11;

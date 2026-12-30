@@ -96,10 +96,8 @@
 /* Use the existing control-deck whitespace, never reserve another track. */
 .table-limit-summary {
   position: absolute;
-  grid-column: 1 / 2;
-  grid-row: 1;
   top: 50%;
-  left: calc((var(--working-control-width) + var(--meter-width) + var(--previous-metrics-width) + 2 * var(--balance-gap) + 100% + var(--deck-gap)) / 2);
+  left: 50%;
   transform: translate(-50%, -50%);
   display: grid;
   justify-items: center;
@@ -116,13 +114,4 @@
 .table-limit-summary strong {
   font-size: 15px;
   font-weight: 650;
-}
-
-/* At compact desktop widths the left metrics fill their track. The alternate
-   gap between the 100 chip and Clear is available without displacing either. */
-@container (max-width: 1330px) {
-  .table-limit-summary {
-    grid-column: 3 / 4;
-    left: calc((100% - var(--clear-width) - var(--roll-width) - var(--action-gap) - var(--deck-gap)) / 2);
-  }
 }

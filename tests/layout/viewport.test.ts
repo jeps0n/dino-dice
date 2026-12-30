@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { fitViewport, fitMobileViewport, MOBILE_EXIT, MOBILE_CABINET, VIEWPORT, mobileScreenEnvelope } from '../../src/layout/viewport';
+import { fitViewport, fitMobileViewport, MOBILE_EXIT, MOBILE_CABINET, VIEWPORT, commonMobileEnvelope } from '../../src/layout/viewport';
 
 const VIEWPORTS = [
   [1920, 1149], [1920, 928], [1920, 1080], [1440, 900], [1366, 768],
@@ -56,38 +56,35 @@ describe('One fixed mobile composition', () => {
     },
   );
 
-  it('fits all three unequal phone browser rectangles at the same maximum scale', () => {
-    const screen = mobileScreenEnvelope(440, 956, true);
-    expect(screen).toEqual(mobileScreenEnvelope(956, 440, true));
-    const areas = [[832, 360], [832, 360], [440, 753]] as const;
-    const fits = areas.map(([w,h]) => fitMobileViewport(w,h,screen));
-    expect(fits[0]).toEqual(fits[1]);
-    expect(fits[2].scale).toBe(fits[0].scale);
-    expect(fits[2].renderedWidth).toBe(fits[0].renderedWidth);
-    expect(fits[2].renderedHeight).toBe(fits[0].renderedHeight);
-    expect(fits[0].scale).toBeCloseTo((screen.width - 2 * MOBILE_CABINET.edgeClearance) / MOBILE_CABINET.width, 10);
+  it('finds the maximum common bounds of measured unequal orientations', () => {
+    const areas = [{ width: 832, height: 360 }, { width: 440, height: 752 }];
+    const envelope = commonMobileEnvelope(areas)!;
+    expect(envelope).toEqual({ width: 752, height: 360 });
+    expect(commonMobileEnvelope([...areas].reverse())).toEqual(envelope);
+    const fits = areas.map(({width,height}) => fitMobileViewport(width,height,envelope));
+    expect(fits[0].scale).toBe(fits[1].scale);
+    expect(fits[0].renderedWidth).toBe(fits[1].renderedWidth);
+    expect(fits[0].renderedHeight).toBe(fits[1].renderedHeight);
+    expect(fits[0].scale).toBeCloseTo(Math.min(744 / 1580, 352 / 730), 10);
   });
 
-  it('restores the same scale after a temporary smaller rectangle', () => {
-    const screen = mobileScreenEnvelope(956,440,true);
-    const original = fitMobileViewport(832,360,screen);
-    expect(fitMobileViewport(640,235,screen).scale).toBeLessThan(original.scale);
-    expect(fitMobileViewport(832,360,screen)).toEqual(original);
-    expect(fitMobileViewport(440,752,screen).scale).toBe(original.scale);
+  it('does not guess unvisited orientation or fixed chrome dimensions', () => {
+    expect(commonMobileEnvelope([])).toBeUndefined();
+    expect(commonMobileEnvelope([{width: 440, height: 956}])).toEqual({width: 956, height: 440});
+    expect(commonMobileEnvelope([{width: 832, height: 360}])).toEqual({width: 832, height: 360});
   });
 
-  it('fits a smaller actual rectangle without altering the screen envelope', () => {
-    const screen = mobileScreenEnvelope(956,440,false);
-    const original = fitMobileViewport(956,440,screen);
-    expect(fitMobileViewport(820,325,screen).scale).toBeLessThan(original.scale);
-    expect(fitMobileViewport(956,440,screen)).toEqual(original);
+  it('recovers when current visible dimensions return', () => {
+    const envelope = commonMobileEnvelope([{width:832,height:360},{width:440,height:752}]);
+    const initial = fitMobileViewport(832,360,envelope);
+    expect(fitMobileViewport(640,235,envelope).scale).toBeLessThan(initial.scale);
+    expect(fitMobileViewport(832,360,envelope)).toEqual(initial);
   });
 
-  it('does not reserve browser chrome in fullscreen or standalone mode', () => {
-    const full = mobileScreenEnvelope(956,440,false);
-    expect(full).toEqual({width:956,height:440});
-    expect(fitMobileViewport(956,440,full).scale)
-      .toBeGreaterThan(fitMobileViewport(956,440,mobileScreenEnvelope(956,440,true)).scale);
+  it('allows the maximum fitting scale when browser chrome is absent', () => {
+    const full = commonMobileEnvelope([{width:956,height:440}]);
+    const tab = commonMobileEnvelope([{width:832,height:360}]);
+    expect(fitMobileViewport(956,440,full).scale).toBeGreaterThan(fitMobileViewport(956,440,tab).scale);
   });
 
   it.each([[640, 280], [568, 320], [402, 874], [874, 320]])(
@@ -112,7 +109,7 @@ describe('Ordinary browser cabinet fit', () => {
   });
 
   it('recovers from repeated transient viewport changes without a historical minimum', () => {
-    const envelope = mobileScreenEnvelope(956, 440, true);
+    const envelope = commonMobileEnvelope([{width:832,height:360},{width:440,height:752}]);
     const initial = fitMobileViewport(832, 360, envelope);
     for (const [width, height] of [[100, 200], [832, 235], [440, 752], [832, 360]]) {
       expect(fitMobileViewport(width, height, envelope).scale).toBeLessThanOrEqual(initial.scale);

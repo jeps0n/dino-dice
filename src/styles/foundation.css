@@ -44,6 +44,7 @@
   --number-felt: #3c4345;
   --specialty-felt: #474b50;
   --specialty-edge: #777680;
+  --muted-lavender: #77717f;
   --engraving-ink: #91958f;
   --engraving-number: #bfc5b8;
   --committed-edge: #e9c986;
@@ -70,7 +71,9 @@ html, body, #root {
   margin: 0;
   width: 100%;
   height: 100%;
+  overflow: hidden;
   overflow: clip;
+  overscroll-behavior: none;
 }
 
 img, svg {

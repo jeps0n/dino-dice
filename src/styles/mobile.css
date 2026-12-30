@@ -13,7 +13,19 @@
   overscroll-behavior: none;
   touch-action: none;
   -webkit-touch-callout: none;
+  contain: size layout paint;
+  text-size-adjust: 100%;
+  -webkit-text-size-adjust: 100%;
   background: #171e19;
+}
+
+/* The small viewport is a stable measurement, not a second cabinet. */
+.mobile-stable-area {
+  position: absolute;
+  width: calc(100svw - var(--mobile-safe-left) - var(--mobile-safe-right));
+  height: calc(100svh - var(--mobile-safe-top) - var(--mobile-safe-bottom));
+  visibility: hidden;
+  pointer-events: none;
 }
 
 .mobile-safe-area {
@@ -31,6 +43,7 @@
 
 /* Composite the landscape surface as a unit at every orientation. */
 .mobile-cabinet {
+  contain: size layout paint;
   transform: translateZ(0);
 }
 

@@ -56,7 +56,7 @@ export function WinDisplay({ amount, rolling, elapsed, feedback }: Props) {
       data-message={message ? true : undefined}
       style={animated ? { transform: `scale(${scale})`, maxWidth: maximumWidth === null ? undefined : maximumWidth / scale, '--win-ink-opacity': opacity, '--win-warmth': `${warmth * 100}%` } as CSSProperties : { '--win-warmth': `${warmth * 100}%` } as CSSProperties}
       role="status" aria-live="polite" aria-label={active ? "Winning return" : "Table message"}>
-      {active ? <CenteredReadout text={formatWinningMessage(value)} /> : message && <span className="table-message">{message}</span>}
+      {active ? <CenteredReadout text={formatWinningMessage(value)} /> : message && <CenteredReadout text={message} className="table-message" />}
     </div>
   );
 }

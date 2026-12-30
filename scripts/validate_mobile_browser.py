@@ -131,7 +131,9 @@ def desktop_parity(browser):
                       for candidate in (baseline, page)]
             # Browser rasterization can differ by a few antialiased edge pixels.
             # Geometry is compared exactly above; allow only tiny raster variance.
-            changed = page.evaluate("""async images => {
+            allowed = page.evaluate("""() => [...document.querySelectorAll('.chip,.wager-token,.payment-chip,.readout-ink')]
+              .map(e => {const r=e.getBoundingClientRect();return [r.x-2,r.y-2,r.width+4,r.height+4]})""")
+            changed = page.evaluate("""async ({images, allowed}) => {
               const bitmaps = await Promise.all(images.map(async data => {
                 const img = new Image();
                 img.src = 'data:image/png;base64,' + data;
@@ -140,6 +142,7 @@ def desktop_parity(browser):
                 canvas.width = img.width; canvas.height = img.height;
                 const context = canvas.getContext('2d');
                 context.drawImage(img, 0, 0);
+                for (const rect of allowed) context.clearRect(...rect);
                 return context.getImageData(0, 0, canvas.width, canvas.height).data;
               }));
               let changed = 0;
@@ -147,8 +150,9 @@ def desktop_parity(browser):
                 if ([0, 1, 2].some(c => Math.abs(bitmaps[0][i+c] - bitmaps[1][i+c]) > 2)) changed++;
               }
               return changed / (bitmaps[0].length / 4);
-            }""", images)
-            assert changed <= .0001, f"Desktop pixel difference: {changed:.6%}"
+            }""", {"images": images, "allowed": allowed})
+            assert changed <= .0001, f"Unrelated desktop pixel difference: {changed:.6%}"
+            print(f"Desktop pixel difference outside intended paint changes: {changed:.6%}", flush=True)
             baseline.close()
         page.close()
         print(f"PASS desktop unchanged {width}x{height}", flush=True)
@@ -484,7 +488,9 @@ def unequal_phone_pixels(browser):
         cdp = page.context.new_cdp_session(page)
         captures = []
         geometry = []
-        for index in ([0,1,2] if first == 0 else [2,0,1]):
+        order = [0,1,2] if first == 0 else [2,0,1]
+
+        def visit(index):
             name, angle, w, h, vw, vh, x, y = cases[index]
             cdp.send("Emulation.setDeviceMetricsOverride", {
                 "width": w, "height": h, "deviceScaleFactor": 3, "mobile": True,
@@ -495,9 +501,20 @@ def unequal_phone_pixels(browser):
               const viewport = visualViewport;
               for (const [key,value] of Object.entries({width:w,height:h,offsetLeft:x,offsetTop:y}))
                 Object.defineProperty(viewport,key,{configurable:true,get:()=>value});
+              const stable = document.querySelector('.mobile-stable-area');
+              stable.style.width = w + 'px';
+              stable.style.height = h + 'px';
               viewport.dispatchEvent(new Event('resize'));
             }""", [vw,vh,x,y])
             page.wait_for_timeout(350)
+
+        # Unvisited browser chrome bounds cannot be queried. Visit each stable
+        # rectangle before comparing the common maximum fit.
+        for index in order:
+            visit(index)
+        for index in order:
+            visit(index)
+            name, angle, w, h, vw, vh, x, y = cases[index]
             if index == first:
                 fund(page)
                 for bet in ("pass","field","big-6","buy-8"):
@@ -553,7 +570,8 @@ def unequal_phone_pixels(browser):
                   f"{total-hist[0]}/{total} differing physical pixels, "
                   f"mean delta {sum(ImageStat.Stat(diff).mean)/3:.4f}, geometry delta {delta:.5f} CSS px",flush=True)
         if reference is not None:
-            assert geometry[0] == reference or max(abs(a-b) for r,s in zip(geometry[0],reference) for a,b in zip(r,s)) < .05
+            cross_delta = max(abs(a-b) for r,s in zip(geometry[0],reference) for a,b in zip(r,s))
+            assert len(geometry[0]) == len(reference) and cross_delta < .05, cross_delta
         reference = geometry[0]
         assert not errors,errors
         page.close()
@@ -643,8 +661,11 @@ def visible_viewport_flow(browser):
     }""")
     page.wait_for_function("""previous => {
       const r = document.querySelector('.app-shell').getBoundingClientRect();
-      return Math.abs(previous.width-r.height)<1 && Math.abs(previous.height-r.width)<1;
+      const safe = document.querySelector('.mobile-safe-area').getBoundingClientRect();
+      return Math.abs(safe.width - 325) < 1 && Math.abs(safe.height - 820) < 1 &&
+        Math.abs(previous.width-r.height)<1 && Math.abs(previous.height-r.width)<1;
     }""", arg=before)
+    page.evaluate("() => new Promise(r=>requestAnimationFrame(()=>requestAnimationFrame(r)))")
     after = page.locator(".app-shell").bounding_box()
     assert abs(before["width"]-after["height"])<1 and abs(before["height"]-after["width"])<1, (before,after)
     # Returning to the original available area restores the deterministic fit.
@@ -697,12 +718,12 @@ def visible_viewport_flow(browser):
     assert bounds
     point = {"x":bounds["x"]+bounds["width"]/2,"y":bounds["y"]+bounds["height"]/2}
     session = page.context.new_cdp_session(page)
-    for _ in range(3):
+    for _ in range(30):
         session.send("Input.dispatchTouchEvent", {"type":"touchStart","touchPoints":[point]})
         session.send("Input.dispatchTouchEvent", {"type":"touchEnd","touchPoints":[]})
-    page.wait_for_function("document.querySelector('[data-bet=field] .token-value')?.textContent === '3'")
+    page.wait_for_function("document.querySelector('[data-bet=field] .token-value')?.textContent === '30'")
     assert page.evaluate("Math.abs(visualViewport.scale-1)<.001")
-    assert field.locator('.token-value').inner_text() == '3'
+    assert field.locator('.token-value').inner_text() == '30'
     assert field.evaluate("""e => !e.dispatchEvent(new MouseEvent('contextmenu', {bubbles:true, cancelable:true}))""")
     assert field.evaluate("""e => !e.dispatchEvent(new MouseEvent('dblclick', {bubbles:true, cancelable:true}))""")
     assert not page.locator(".mobile-launch,.mobile-exit").count()

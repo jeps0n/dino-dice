@@ -43,21 +43,14 @@ export function landscapeDimensions(width: number, height: number) {
 
 type Rectangle = ReturnType<typeof landscapeDimensions>;
 
-/** iPhone browser tabs do not expose the unvisited orientation's drawable
- * rectangle. Reserve room on both axes for the URL/status bars and safe areas.
- * The allowances cover the measured phone browser composition; actual visible
- * measurements always constrain the fit further. Fullscreen and standalone
- * windows do not need the tab chrome allowance. */
-const PHONE_BROWSER_CHROME = {
-  long: 204,
-  short: 80,
-} as const;
-
-export function mobileScreenEnvelope(width: number, height: number, phoneBrowser: boolean): Rectangle {
-  const screen = landscapeDimensions(width, height);
+/** Intersect the measured, normalized stable viewport bounds. An orientation
+ * that has not been visited contributes no guessed chrome allowance. */
+export function commonMobileEnvelope(rectangles: readonly Rectangle[]): Rectangle | undefined {
+  if (!rectangles.length) return undefined;
+  const normalized = rectangles.map(({ width, height }) => landscapeDimensions(width, height));
   return {
-    width: Math.max(1, screen.width - (phoneBrowser ? PHONE_BROWSER_CHROME.long : 0)),
-    height: Math.max(1, screen.height - (phoneBrowser ? PHONE_BROWSER_CHROME.short : 0)),
+    width: Math.min(...normalized.map(rect => rect.width)),
+    height: Math.min(...normalized.map(rect => rect.height)),
   };
 }
 
