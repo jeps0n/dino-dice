@@ -26,7 +26,7 @@ export function fitViewport(width: number, height: number) {
 export const MOBILE_CABINET = {
   width: 1580,
   height: 730,
-  verticalClearance: 32,
+  edgeClearance: 4,
 } as const;
 
 export const MOBILE_EXIT = {
@@ -51,10 +51,6 @@ type Rectangle = ReturnType<typeof landscapeDimensions>;
 const PHONE_BROWSER_CHROME = {
   long: 204,
   short: 80,
-  // Normalized center offsets measured in a phone browser tab. Browsers
-  // expose the visible dimensions, not the physical positions of their bars.
-  centerX: 40,
-  centerY: 20,
 } as const;
 
 export function mobileScreenEnvelope(width: number, height: number, phoneBrowser: boolean): Rectangle {
@@ -65,19 +61,19 @@ export function mobileScreenEnvelope(width: number, height: number, phoneBrowser
   };
 }
 
-/** Largest uniform scale satisfying every known usable rectangle. The
- * symmetric gutter keeps the machine centered rather than moving My Pocket. */
-export function fitMobileViewport(width: number, height: number, commonEnvelope?: Rectangle) {
+/** Largest uniform scale fitting the common screen envelope and current safe
+ * rectangle. Reserve the exit gutter only during actual native fullscreen. */
+export function fitMobileViewport(width: number, height: number, commonEnvelope?: Rectangle, fullscreen = false) {
   const available = landscapeDimensions(width, height);
-  const sideClearance = MOBILE_EXIT.size + MOBILE_EXIT.gap + MOBILE_EXIT.edgeClearance;
   const fitWidth = Math.min(available.width, commonEnvelope?.width ?? available.width);
   const fitHeight = Math.min(available.height, commonEnvelope?.height ?? available.height);
-  const topClearance = MOBILE_EXIT.size / 2 + MOBILE_EXIT.rise - 35 / 2 + MOBILE_EXIT.edgeClearance;
+  const sideClearance = fullscreen ? MOBILE_EXIT.size + MOBILE_EXIT.gap + MOBILE_EXIT.edgeClearance : 0;
+  const topClearance = fullscreen ? MOBILE_EXIT.size / 2 + MOBILE_EXIT.rise - 35 / 2 + MOBILE_EXIT.edgeClearance : 0;
+  const padding = 2 * MOBILE_CABINET.edgeClearance;
   const scale = Math.min(
     1,
-    Math.max(1, fitWidth) / (MOBILE_CABINET.width + 2 * sideClearance),
-    Math.max(1, fitHeight) / (MOBILE_CABINET.height + 2 * topClearance),
-    Math.max(1, fitHeight - MOBILE_CABINET.verticalClearance) / MOBILE_CABINET.height,
+    Math.max(1, fitWidth - padding) / (MOBILE_CABINET.width + 2 * sideClearance),
+    Math.max(1, fitHeight - padding) / (MOBILE_CABINET.height + 2 * topClearance),
   );
 
   return {
@@ -87,52 +83,5 @@ export function fitMobileViewport(width: number, height: number, commonEnvelope?
     modalScale: fitViewport(available.width, available.height).modalScale,
     renderedWidth: MOBILE_CABINET.width * scale,
     renderedHeight: MOBILE_CABINET.height * scale,
-  };
-}
-
-/** Intersect the screen envelope with all measured usable rectangles.
- * Commutative and monotonic: neither a first nor last orientation wins. */
-export function commonMobileEnvelope(envelope: Rectangle, width: number, height: number): Rectangle {
-  const available = landscapeDimensions(width, height);
-  return {
-    width: Math.min(envelope.width, available.width),
-    height: Math.min(envelope.height, available.height),
-  };
-}
-
-
-/** Place the unchanged cabinet at one screen-relative anchor. Browser chrome
- * is asymmetric: portrait subtracts from the long axis, landscape from the
- * short axis. Estimate the visible center from the shared chrome envelope,
- * then constrain the translation to the actual safe rectangle. */
-export function mobileCabinetOffset(
-  screen: Rectangle,
-  safe: { width: number; height: number; centerX: number; centerY: number },
-  fit: ReturnType<typeof fitMobileViewport>,
-  portrait: boolean,
-  phoneBrowser: boolean,
-) {
-  if (!phoneBrowser) return { x: 0, y: 0 };
-
-  const safeSize = landscapeDimensions(safe.width, safe.height);
-  const chrome = PHONE_BROWSER_CHROME;
-  // The profile measures the safe rectangle, including device insets.
-  // Do not count those insets again if the browser includes them in its
-  // visual viewport. On the other axis use the measured safe-area offset.
-  const safeCenterX = portrait
-    ? Math.max(0, screen.width - safeSize.width) * chrome.centerX / chrome.long
-    : safe.centerX;
-  const safeCenterY = portrait
-    ? safe.centerX
-    : Math.max(0, screen.height - safeSize.height) * chrome.centerY / chrome.short;
-  const gutter = fit.scale * (MOBILE_EXIT.size + MOBILE_EXIT.gap + MOBILE_EXIT.edgeClearance);
-  const exitTop = fit.scale * (MOBILE_EXIT.size / 2 + MOBILE_EXIT.rise - 35 / 2 + MOBILE_EXIT.edgeClearance);
-  const roomX = Math.max(0, (safeSize.width - fit.renderedWidth) / 2 - gutter);
-  const roomY = Math.max(0, (safeSize.height - fit.renderedHeight) / 2 - exitTop);
-  const clamp = (value: number, room: number) => Math.max(-room, Math.min(room, value));
-
-  return {
-    x: clamp(chrome.centerX - safeCenterX, roomX),
-    y: clamp(chrome.centerY - safeCenterY, roomY),
   };
 }

@@ -1,6 +1,8 @@
+import { useLayoutEffect, useRef } from 'react';
 import type { PlayerFeedback } from '../../presentation/playerFeedback';
 import { DinoEgg } from './DinoEgg';
 import { WinDisplay } from './WinDisplay';
+import { WagerLimitLegend } from '../table/WagerLimitLegend';
 import { TokenMeter } from './TokenMeter';
 import { pocketableTotal } from '../../game/pocket';
 import type { GameState } from '../../game/state';
@@ -12,17 +14,40 @@ interface Props {
   gameTokens?: number;
   winElapsed?: number | null;
   showWin?: boolean;
+  showLimits?: boolean;
   feedback?: PlayerFeedback;
   onPocketAll: () => void;
 }
 
-export function MachineHeader({ state, rolling, busy = rolling, gameTokens = state.credits, winElapsed, showWin = true, feedback, onPocketAll }: Props) {
+export function MachineHeader({ state, rolling, busy = rolling, gameTokens = state.credits, winElapsed, showWin = true, showLimits = false, feedback, onPocketAll }: Props) {
+  const header = useRef<HTMLElement>(null);
+
+  useLayoutEffect(() => {
+    const element = header.current;
+    const title = element?.querySelector<HTMLElement>('.brand h1');
+    const brand = element?.querySelector<HTMLElement>('.brand');
+    const message = element?.querySelector<HTMLElement>('.win-display');
+    if (!showLimits || !element || !title || !brand || !message) return;
+    function alignLegend() {
+      if (!element || !title || !brand || !message) return;
+      // Offset geometry stays in cabinet coordinates even when rotated or scaled.
+      const titleEnd = brand.offsetLeft + title.offsetLeft + title.offsetWidth;
+      const center = (titleEnd + message.offsetLeft) / 2;
+      element.style.setProperty('--legend-center', `${center}px`);
+    }
+    alignLegend();
+    const observer = new ResizeObserver(alignLegend);
+    [element, title, message].forEach(target => observer.observe(target));
+    return () => observer.disconnect();
+  }, [showLimits]);
+
   return (
-    <header className="shell-header">
+    <header className="shell-header" ref={header}>
       <div className="brand">
         <h1><DinoEgg />Dino Dice</h1>
       </div>
       <WinDisplay feedback={feedback} amount={showWin ? state.lastRoll.winningReturn : 0} sequence={state.rollSequence} rolling={rolling} elapsed={showWin && winElapsed === null ? undefined : winElapsed} />
+      {showLimits && <WagerLimitLegend />}
       <div className="header-balances">
         <TokenMeter label="Game Tokens" amount={gameTokens} className="game-tokens" />
         <button

@@ -229,3 +229,7 @@
 
 .hop-sevens .engraved-total { grid-area: 1 / 1; }
 .hop-sevens .payout-label { grid-area: 2 / 1; }
+
+.specialty-connector {
+  color: var(--muted);
+}

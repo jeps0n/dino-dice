@@ -68,11 +68,20 @@
 }
 
 .control-deck {
+  position: relative;
+  container-type: inline-size;
+  --deck-gap: 9px;
+  --balance-gap: 12px;
+  --action-gap: 8px;
+  --working-control-width: 122px;
+  --previous-metrics-width: 180px;
+  --clear-width: clamp(107px, calc(var(--unit-x) * 10), 145px);
+  --roll-width: clamp(98px, calc(var(--unit-x) * 10), 148px);
   display: grid;
   grid-template-columns: minmax(0,1fr) auto minmax(0,1fr);
   align-items: center;
   grid-template-rows: minmax(0,1fr);
-  gap: 9px;
+  gap: var(--deck-gap);
   padding: 5px 10px;
   min-height: 0;
   background: #222b25;
@@ -89,7 +98,7 @@
 }
 
 .balance-deck {
-  gap: 12px;
+  gap: var(--balance-gap);
 }
 
 .balance {
@@ -135,7 +144,7 @@
 .working-control {
   display: grid;
   justify-items: center;
-  width: 122px;
+  width: var(--working-control-width);
   gap: 2px;
   flex: none;
 }
@@ -159,7 +168,7 @@
 }
 
 .working-toggle {
-  width: 122px;
+  width: var(--working-control-width);
   height: 34px;
   padding: 4px 7px;
   font-size: var(--secondary-action-size);
@@ -204,12 +213,6 @@
   --chip-edge: #c9cbd2;
 }
 
-.chip[data-value="500"] {
-  --chip-color: #66558a;
-  --chip-text: white;
-  --chip-edge: #d1bae9;
-}
-
 .chip.selected {
   outline: 3px solid var(--accent);
   outline-offset: 2px;
@@ -217,11 +220,11 @@
 
 .deck-actions {
   justify-content: flex-end;
-  gap: 8px;
+  gap: var(--action-gap);
 }
 
 .clear {
-  width: clamp(107px,calc(var(--unit-x) * 10),145px);
+  width: var(--clear-width);
   height: 34px;
   padding: 4px 5px;
   font-size: var(--secondary-action-size);
@@ -235,7 +238,7 @@
 
 .roll {
   --roll-label-size: clamp(19px,calc(var(--unit-x) * 2.15),30px);
-  width: clamp(98px,calc(var(--unit-x) * 10),148px);
+  width: var(--roll-width);
   height: clamp(52px,calc(var(--unit-y) * 7),72px);
   font-size: var(--roll-label-size);
   text-transform: uppercase;
@@ -269,7 +272,7 @@
   gap: 6px;
   flex: 1;
   min-width: 0;
-  max-width: 180px;
+  max-width: var(--previous-metrics-width);
 }
 
 .previous-roll-metric {

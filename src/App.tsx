@@ -1,4 +1,4 @@
-import { lazy, Suspense, useCallback, useEffect, useRef, useState, useSyncExternalStore } from 'react';
+import { lazy, Suspense, useCallback, useEffect, useLayoutEffect, useRef, useState, useSyncExternalStore } from 'react';
 import { isAttractState } from './game/rollMetrics';
 import { AttractScreen } from './components/machine/AttractScreen';
 import { BettingSurface } from './components/table/BettingSurface';
@@ -26,6 +26,11 @@ const DevDialog = import.meta.env.DEV ? lazy(() => import('./dev/DevDialog')) : 
 
 export function App({ active = true, embedded = false }: { active?: boolean; embedded?: boolean } = {}) {
   const { state, oddsPending, offer, choices, finishOdds, feedback, dispatch, rolling, busy, startRoll, presentation, elapsed, reducedMotion } = useGameSession();
+  const [showLimits, setShowLimits] = useState(false);
+  // Keep limits available while wagering. Only an accepted roll closes them.
+  useLayoutEffect(() => {
+    if (rolling) setShowLimits(false);
+  }, [rolling]);
   const [pocketOpen, setPocketOpen] = useState(false);
   const devBusy = useRef(false);
   const [devOpen, setDevOpen] = useState(false);
@@ -111,6 +116,7 @@ export function App({ active = true, embedded = false }: { active?: boolean; emb
         <div className="machine-content" inert={attract || oddsPending}>
           <MachineHeader
             state={state}
+            showLimits={showLimits}
             rolling={rolling}
             busy={busy}
             gameTokens={gameTokens}
@@ -125,15 +131,18 @@ export function App({ active = true, embedded = false }: { active?: boolean; emb
           <div className="upper-deck">
             <Dice dice={state.dice} rolling={rolling} announcement={rollAnnouncement(state.history[0])} />
             <RollHistory history={state.history} />
-            <DemBonezBonus state={state} locked={busy} onPlace={id => dispatch({ type: 'place', id })} />
+            <DemBonezBonus showLimits={showLimits} state={state} locked={busy} onPlace={id => dispatch({ type: 'place', id })} />
           </div>
           <BettingSurface
             state={state}
             rolling={busy}
+            showLimits={showLimits}
+            onToggleLimits={() => setShowLimits(visible => !visible)}
             onResetPoint={() => dispatch({ type: 'reset-point' })}
             onPlace={id => dispatch({ type: 'place', id })}
           />
           <ControlDeck
+            showLimits={showLimits}
             state={state}
             dispatch={dispatch}
             rolling={rolling}

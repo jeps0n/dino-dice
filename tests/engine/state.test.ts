@@ -21,7 +21,7 @@ describe('Credit handling', () => {
   });
   it('rejects wagers without enough credits', () => {
     expect(apply(initialState(), { type: 'place', id: 'pass' })).toEqual(initialState());
-    const state = apply(funded(), { type: 'selectChip', amount: 500 });
+    const state = apply({ ...funded(), credits: 99 }, { type: 'selectChip', amount: 100 });
     expect(apply(state, { type: 'place', id: 'field' })).toEqual(state);
   });
 });
@@ -61,7 +61,7 @@ describe('Placement and clearing', () => {
     expect(apply(supported, { type: 'place', id: 'pass-odds' }).wagers).toEqual({ pass: 1, 'pass-odds': 1 });
   });
   it('enforces the configured odds cap', () => {
-    const state = { ...funded(), credits: 101, wagers: { pass: 1, 'pass-odds': 100 }, point: 6 as const };
+    const state = { ...funded(), credits: 101, wagers: { pass: 1, 'pass-odds': 200 }, point: 6 as const };
     expect(transition(state, { type: 'place', id: 'pass-odds' }).message).toBe('Maximum odds reached.');
   });
   it('does not alter the point when working bets are toggled', () => {

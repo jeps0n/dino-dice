@@ -1,0 +1,128 @@
+/* Reference readouts are paint-only: they never change a wager or intercept taps. */
+.wager-limits, .wager-limit-legend {
+  position: absolute;
+  border-radius: 4px;
+  background: var(--display-ground);
+  box-shadow: 0 0 0 1px var(--display-edge);
+  font-weight: var(--weight-wager);
+  font-variant-numeric: tabular-nums;
+  letter-spacing: 0;
+  white-space: nowrap;
+  pointer-events: none;
+}
+
+.wager-limits {
+  --limit-font: clamp(7px, calc(var(--unit-y) * 1.08), 11px);
+  --limit-height: calc(3 * var(--limit-font) * 1.06 + 4px);
+  /* The puck is the intentional exception to the usual token priority. */
+  z-index: 5;
+  inset: 50% auto auto 50%;
+  transform: translate(-50%, -50%);
+  display: grid;
+  justify-items: center;
+  gap: 0;
+  padding: 2px 4px;
+  font-size: var(--limit-font);
+  line-height: 1.06;
+}
+
+.limit-minimum { color: var(--validation-ink); }
+.limit-maximum { color: var(--working-green); }
+.limit-return { color: var(--display-gold); }
+
+/* The broad wagers follow their existing token anchors, exposing the amount
+   while allowing the reference readout to overlap the token's outer rim. */
+:is(.wide-zone.come, .field, .line-zone) .wager-limits {
+  left: calc(var(--token-center-x) + var(--token-size) * .36);
+  top: clamp(calc(var(--limit-height) / 2), var(--token-center-y), calc(100% - var(--limit-height) / 2));
+  transform: translateY(-50%);
+}
+
+/* Identical alignment for occupied and unoccupied bonus discs. */
+.bonus-disc .wager-limits {
+  top: calc(50% - var(--token-size) * .36);
+  transform: translate(-50%, -100%);
+}
+
+/* Bisect the Horn's upper border without moving its token or minimum badge. */
+.horn-center .wager-limits {
+  top: -1px;
+}
+
+/* Keep all three Hop Seven limits horizontally centered and clear of amounts.
+   A shallow cell may use a little of the adjoining empty border area. */
+.hop-sevens .wager-limits {
+  top: max(calc(100% - var(--limit-height)), calc(var(--token-center-y) + var(--token-size) * .36));
+  transform: translateX(-50%);
+}
+
+.wager-limit-toggle {
+  position: absolute;
+  z-index: 6;
+  top: calc(var(--puck-size) * -.81 + 5px);
+  right: 2px;
+  display: grid;
+  place-items: center;
+  width: 24px;
+  height: 24px;
+  padding: 0;
+  border: 1px solid var(--secondary-button-edge);
+  border-radius: 50%;
+  background: var(--display-ground);
+  color: var(--purple-lavender);
+  font-size: 16px;
+  font-weight: var(--weight-heading);
+  line-height: 1;
+}
+
+.wager-limit-toggle[aria-pressed="true"] {
+  background: var(--purple-detail);
+  border-color: var(--purple-master);
+  color: var(--purple-lavender);
+}
+
+.wager-limit-legend {
+  top: 50%;
+  left: var(--legend-center);
+  transform: translate(-50%, -50%);
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  padding: 5px 6px;
+  font-size: clamp(9px, calc(var(--unit-y) * 1.1), 10.5px);
+  line-height: 1.1;
+}
+
+/* Use the existing control-deck whitespace, never reserve another track. */
+.table-limit-summary {
+  position: absolute;
+  grid-column: 1 / 2;
+  grid-row: 1;
+  top: 50%;
+  left: calc((var(--working-control-width) + var(--meter-width) + var(--previous-metrics-width) + 2 * var(--balance-gap) + 100% + var(--deck-gap)) / 2);
+  transform: translate(-50%, -50%);
+  display: grid;
+  justify-items: center;
+  gap: 4px;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+  pointer-events: none;
+}
+
+.table-limit-summary .control-label {
+  letter-spacing: .2px;
+}
+
+.table-limit-summary strong {
+  font-size: 15px;
+  font-weight: 650;
+}
+
+/* At compact desktop widths the left metrics fill their track. The alternate
+   gap between the 100 chip and Clear is available without displacing either. */
+@container (max-width: 1330px) {
+  .table-limit-summary {
+    grid-column: 3 / 4;
+    left: calc((100% - var(--clear-width) - var(--roll-width) - var(--action-gap) - var(--deck-gap)) / 2);
+  }
+}

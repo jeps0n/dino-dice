@@ -41,6 +41,16 @@ SESSION_SNAPSHOT = """() => ({
 })"""
 
 
+CENTERED = """() => {
+  const safe = document.querySelector('.mobile-safe-area').getBoundingClientRect();
+  const shell = document.querySelector('.app-shell').getBoundingClientRect();
+  return Math.abs(shell.left + shell.right - safe.left - safe.right) < 1
+      && Math.abs(shell.top + shell.bottom - safe.top - safe.bottom) < 1
+      && shell.left >= safe.left - .1 && shell.right <= safe.right + .1
+      && shell.top >= safe.top - .1 && shell.bottom <= safe.bottom + .1;
+}"""
+
+
 def mobile_page(browser, size, ua=ANDROID, setup=""):
     page = browser.new_page(viewport={"width": size[0], "height": size[1]},
                             is_mobile=True, has_touch=True, device_scale_factor=1,
@@ -51,13 +61,13 @@ def mobile_page(browser, size, ua=ANDROID, setup=""):
     errors = []
     page.on("pageerror", lambda error: errors.append(str(error)))
     page.goto(URL)
-    page.get_by_role("button", name="PLAY DINO DICE", exact=True).wait_for()
-    assert not page.locator(".app-shell").is_visible()
-    assert page.locator(".mobile-launch .dino-egg").inner_html() == page.locator(".brand .dino-egg").inner_html()
-    assert page.evaluate("""() => [...document.querySelector('.mobile-launch').children].every(e => {
-      const r=e.getBoundingClientRect();
-      return r.left >= 0 && r.top >= 0 && r.right <= innerWidth && r.bottom <= innerHeight;
-    })""")
+    if not page.evaluate("document.fullscreenEnabled && typeof document.documentElement.requestFullscreen === 'function'"):
+        page.locator(".app-shell").wait_for(state="visible")
+        assert not page.locator(".mobile-launch,.mobile-exit").count()
+    else:
+        page.get_by_role("button", name="PLAY DINO DICE", exact=True).wait_for()
+        assert not page.locator(".app-shell").is_visible()
+        assert page.locator(".mobile-launch .dino-egg").inner_html() == page.locator(".brand .dino-egg").inner_html()
     return page, errors
 
 
@@ -76,27 +86,8 @@ def check_fit(page, width, height):
     assert page.locator(".app-shell").is_visible()
     assert not page.evaluate(GEOMETRY), page.evaluate(GEOMETRY)
     assert page.evaluate("document.documentElement.scrollHeight <= innerHeight + 1 && document.documentElement.scrollWidth <= innerWidth + 1")
-    exit_box = page.locator(".outer-header-actions > .mobile-exit").bounding_box()
-    machine = page.locator(".machine").bounding_box()
-    assert exit_box and machine
-    pocket_box = page.locator(".pocket-access").bounding_box()
-    gap = exit_box["x"] - pocket_box["x"] - pocket_box["width"]
-    assert gap > 0, "Exit must always be to the right of My Pocket"
-    scale = float(page.locator(".environment").evaluate("e => getComputedStyle(e).getPropertyValue('--fit-scale')"))
-    assert abs(gap - 12 * scale) < .2
-    assert abs(exit_box["width"] - 64 * scale) < .2
-    assert abs(exit_box["height"] - 64 * scale) < .2
-    assert width - exit_box["x"] - exit_box["width"] >= 8 * scale - .2
-    assert abs(exit_box["y"] + exit_box["height"]/2 - pocket_box["y"] - pocket_box["height"]/2 + 8 * scale) < .2
-    assert exit_box["x"] >= 0 and exit_box["x"] + exit_box["width"] <= width
-    assert abs(pocket_box["x"] + pocket_box["width"] - machine["x"] - machine["width"]) < 1
-    assert page.evaluate("""() => {
-      const exit = document.querySelector('.outer-header-actions > .mobile-exit').getBoundingClientRect();
-      return ['.virtual-note', '.pocket-access'].every(selector => {
-        const r = document.querySelector(selector).getBoundingClientRect();
-        return exit.right <= r.left || exit.left >= r.right || exit.bottom <= r.top || exit.top >= r.bottom;
-      });
-    }""")
+    assert page.evaluate(CENTERED), "Cabinet not centered in the safe area"
+    assert not page.locator(".mobile-exit").count()
 
 
 def exit_game(page):
@@ -165,91 +156,60 @@ def desktop_parity(browser):
 
 def fallback_flow(browser):
     page, errors = mobile_page(browser, (390, 844), IPHONE, FALLBACK)
-    page.get_by_role("button", name="PLAY DINO DICE").click()
-    page.locator(".app-shell").wait_for(state="visible")
-    assert not page.get_by_role("heading", name="Rotate to play").count()
-    assert page.evaluate("""() => {
-      const r = document.querySelector('.app-shell').getBoundingClientRect();
-      return r.height > r.width && r.left >= -1 && r.top >= -1
-        && r.right <= innerWidth + 1 && r.bottom <= innerHeight + 1;
-    }""")
-    # The cabinet bottom faces the physical right edge.
+    assert page.evaluate(CENTERED)
+    assert not page.locator(".mobile-launch,.mobile-exit").count()
     assert page.evaluate("""() => {
       const control = document.querySelector('.control-deck').getBoundingClientRect();
       const upper = document.querySelector('.upper-deck').getBoundingClientRect();
       return control.left > upper.right;
     }""")
-    # My Pocket is independently upright and blocks the application's exit.
     page.get_by_role("button", name="My Pocket", exact=True).click()
     pocket = page.locator(".pocket-dialog[open]")
-    pocket.wait_for()
-    assert page.get_by_role("button", name="Exit game view").count() == 0
     assert pocket.evaluate("""e => {
-      const r = e.getBoundingClientRect(), m = new DOMMatrix(getComputedStyle(e).transform);
-      return Math.abs(m.b) < 0.01 && Math.abs(m.c) < 0.01 && m.a > 0 && m.d > 0 &&
-        r.left >= 0 && r.right <= innerWidth && r.top >= 0 && r.bottom <= innerHeight &&
+      const m = new DOMMatrix(getComputedStyle(e).transform);
+      return Math.abs(m.b)<.01 && Math.abs(m.c)<.01 &&
         getComputedStyle(e, '::backdrop').backgroundColor === 'rgba(10, 16, 20, 0.97)';
     }""")
     page.get_by_role("button", name="Stage 100 tokens").click()
-    assert pocket.locator(".staging-row strong").inner_text() == "100"
-    page.set_viewport_size({"width": 844, "height": 390})
-    assert pocket.locator(".staging-row strong").inner_text() == "100"
-    page.set_viewport_size({"width": 390, "height": 844})
-    assert pocket.locator(".staging-row strong").inner_text() == "100"
+    for size in [(844,390),(390,844)]:
+        page.set_viewport_size({"width":size[0],"height":size[1]})
+        assert pocket.locator(".staging-row strong").inner_text() == "100"
     page.get_by_role("button", name="Add Tokens").click()
     page.get_by_role("button", name="Close pocket").click()
-    assert page.get_by_role("button", name="Exit game view").is_visible()
-    for bet in ("pass", "field", "big-6"):
-        click(page, bet)
-    assert page.locator(".roll").is_enabled()
+    for bet in ("pass","field","big-6"):
+        click(page,bet)
     page.locator(".roll").click()
-    page.wait_for_function("document.querySelectorAll('.history-card:not(.empty)').length > 0")
-    # Random seed produces 5 + 5, creating a point and a pending odds offer.
-    page.locator(".odds-dialog[open]").wait_for()
-    before = page.evaluate(SESSION_SNAPSHOT)
-    exit_game(page)
-    page.wait_for_timeout(6500)
-    resume(page)
     page.locator(".odds-dialog[open]").wait_for()
     page.locator(".odds-dialog .no-odds").click()
+    before = page.evaluate(SESSION_SNAPSHOT)
+    page.set_viewport_size({"width":844,"height":390})
+    page.wait_for_timeout(350)
+    assert page.evaluate(CENTERED)
     assert page.evaluate(SESSION_SNAPSHOT) == before
-    assert not page.get_by_role("heading", name="Rotate to play").count()
-    assert page.locator(".app-shell").is_visible()
-    page.set_viewport_size({"width": 844, "height": 390})
-    page.locator(".app-shell").wait_for(state="visible")
-    assert page.evaluate(SESSION_SNAPSHOT) == before
-    check_fit(page, 844, 390)
-    exit_game(page)
-    page.set_viewport_size({"width": 390, "height": 844})
-    page.get_by_role("button", name="RESUME DINO DICE").wait_for()
     page.reload()
-    page.get_by_role("button", name="PLAY DINO DICE", exact=True).wait_for()
     assert page.locator(".game-tokens strong").text_content() == "0.00"
+    assert not page.locator(".mobile-launch,.mobile-exit").count()
     assert not errors, errors
     page.close()
-    print("PASS right-edge portrait fallback, independent pocket, exit hierarchy, staging, odds pause, rotation and resume", flush=True)
+    print("PASS direct fallback, upright pocket, staging, rotation and fresh session", flush=True)
 
 
 def denied_flow(browser):
-    page, errors = mobile_page(browser, (852, 393), ANDROID, DENIED)
+    page, errors = mobile_page(browser, (852,393), ANDROID, DENIED)
     page.get_by_role("button", name="PLAY DINO DICE").click()
     page.locator(".app-shell").wait_for(state="visible")
     assert page.evaluate("window.fullscreenRequests") == 1
-    assert page.evaluate("window.requestedOrientation") == "landscape"
-    check_fit(page, 852, 393)
-    exit_game(page)
-    assert page.evaluate("window.orientationUnlocked")
-    resume(page)
-    assert page.evaluate("window.fullscreenRequests") == 2
+    assert page.evaluate("window.requestedOrientation === undefined")
+    assert not page.locator(".mobile-launch,.mobile-exit").count()
+    check_fit(page,852,393)
     assert not errors, errors
     page.close()
-    print("PASS landscape launch and denied fullscreen fallback", flush=True)
+    print("PASS denied request goes directly to cabinet without simulated exit", flush=True)
 
 
 def portrait_payments(browser):
     page, errors = mobile_page(browser, (390, 844), IPHONE, FALLBACK)
     page.emulate_media(reduced_motion="no-preference")
-    page.get_by_role("button", name="PLAY DINO DICE").click()
     fund(page)
     for bet in ("pass", "field", "big-6"):
         click(page, bet)
@@ -282,7 +242,6 @@ def portrait_payments(browser):
 
 def portrait_history(browser):
     page, errors = mobile_page(browser, (402, 874), IPHONE, FALLBACK)
-    page.get_by_role("button", name="PLAY DINO DICE").click()
     fund(page)
     for _ in range(3):
         click(page, "big-6")
@@ -347,7 +306,6 @@ def native_flow(browser):
 def mobile_geometry(browser):
     for width, height in [(667, 375), (844, 390), (932, 430), (1024, 768), (1400, 360)]:
         page, errors = mobile_page(browser, (width, height), ANDROID, FALLBACK)
-        page.get_by_role("button", name="PLAY DINO DICE").click()
         page.locator(".app-shell").wait_for(state="visible")
         fund(page)
         for bet in ("pass", "field", "big-6", "buy-8"):
@@ -361,7 +319,6 @@ def mobile_geometry(browser):
 
 def orientation_flow(browser):
     page, errors = mobile_page(browser, (402, 874), IPHONE, FALLBACK)
-    page.get_by_role("button", name="PLAY DINO DICE").click()
     fund(page)
     click(page, "pass")
     before = page.evaluate(SESSION_SNAPSHOT)
@@ -377,7 +334,7 @@ def orientation_flow(browser):
       };
       const shell = rect('.app-shell');
       return ['.app-shell', '.machine', '.upper-deck', '.surface', '.control-deck',
-        '.pocket-access', '.outer-header-actions > .mobile-exit'].map(selector => {
+        '.pocket-access'].map(selector => {
         const r = rect(selector);
         return [r[0]-shell[0],r[1]-shell[1],r[2],r[3]];
       });
@@ -408,11 +365,7 @@ def orientation_flow(browser):
         actual = page.evaluate(snapshot)
         for expected, measured in zip(reference, actual):
             assert all(abs(a-b) < 1 for a,b in zip(expected, measured)), (orientation, expected, measured)
-        pocket, exit = actual[-2:]
-        scale = exit[2] / 64
-        assert abs(exit[0] - pocket[0] - pocket[2] - 12 * scale) < .2
-        assert abs(exit[3] - 64 * scale) < .2
-        assert abs(exit[1]+exit[3]/2-pocket[1]-pocket[3]/2+8*scale) < .2
+        assert page.evaluate(CENTERED)
         assert page.evaluate(SESSION_SNAPSHOT) == before
         assert page.evaluate("""() => {
           const r = document.querySelector('.app-shell').getBoundingClientRect();
@@ -440,7 +393,6 @@ def orientation_pixels(browser):
 
     for width, height, dpr in ((844, 390, 1), (874, 402, 1), (874, 402, 3)):
         page, errors = mobile_page(browser, (width, height), IPHONE, FALLBACK)
-        page.get_by_role("button", name="PLAY DINO DICE").click()
         fund(page)
         for bet in ("pass", "field", "big-6", "buy-8"):
             click(page, bet)
@@ -532,7 +484,6 @@ def unequal_phone_pixels(browser):
         cdp = page.context.new_cdp_session(page)
         captures = []
         geometry = []
-        crop = None
         for index in ([0,1,2] if first == 0 else [2,0,1]):
             name, angle, w, h, vw, vh, x, y = cases[index]
             cdp.send("Emulation.setDeviceMetricsOverride", {
@@ -548,7 +499,6 @@ def unequal_phone_pixels(browser):
             }""", [vw,vh,x,y])
             page.wait_for_timeout(350)
             if index == first:
-                page.get_by_role("button", name="PLAY DINO DICE").click()
                 fund(page)
                 for bet in ("pass","field","big-6","buy-8"):
                     click(page,bet)
@@ -565,40 +515,33 @@ def unequal_phone_pixels(browser):
                 : [r.left,r.top,r.width,r.height];
               const shell = document.querySelector('.app-shell');
               const base = normalize(shell.getBoundingClientRect());
-              const exit = document.querySelector('.outer-header-actions > .mobile-exit');
               const safe = document.querySelector('.mobile-safe-area').getBoundingClientRect();
               const nodes = [shell,...shell.querySelectorAll('*')].filter(e=>{
                 const r=e.getBoundingClientRect();return r.width>0&&r.height>0;
               });
-              const contained = [shell,exit].every(e=>{
+              const contained = [shell].every(e=>{
                 const r=e.getBoundingClientRect();
                 return r.left>=safe.left-.1 && r.top>=safe.top-.1 &&
                   r.right<=safe.right+.1 && r.bottom<=safe.bottom+.1;
               });
               return {base,contained,scale:Number(getComputedStyle(shell).getPropertyValue('--fit-scale')),
-                nodes:nodes.map(e=>normalize(e.getBoundingClientRect()))};
+                nodes:nodes.map(e=>{const bounds=normalize(e.getBoundingClientRect());return [bounds[0]-base[0],bounds[1]-base[1],bounds[2],bounds[3]];})};
             }""")
             assert metrics["contained"]
-            assert abs(metrics["scale"] - 752/1748) < .00001, metrics["scale"]
+            assert abs(metrics["scale"] - 744/1580) < .00001, metrics["scale"]
             geometry.append(metrics["nodes"])
             raw = Image.open(BytesIO(base64.b64decode(cdp.send("Page.captureScreenshot", {"format":"png"})["data"]))).convert("RGB")
             assert raw.size == (w*3,h*3)
             if h > w:
                 raw = raw.transpose(Image.Transpose.ROTATE_270)
-            # Reuse the exact same physical crop for every orientation.
-            # No per-image translation, interpolation or resizing.
+            assert page.evaluate(CENTERED)
+            # Translate each full-resolution, quarter-turned screenshot by the
+            # cabinet origin; never resize or interpolate its contents.
             bx,by,bw,bh = metrics["base"]
-            x0 = round(bx*3)
-            y0 = round((by-32*metrics["scale"])*3)
-            cw = round((bw+84*metrics["scale"])*3)
-            ch = round((bh+32*metrics["scale"])*3)
-            # Keep the crop within the screenshot; top padding is the shared X clearance.
-            assert x0>=0 and y0>=0 and x0+cw<=raw.width and y0+ch<=raw.height
-            bounds = (x0,y0,x0+cw,y0+ch)
-            if crop is None:
-                crop = bounds
-            assert bounds == crop, (name, bounds, crop)
-            captures.append((name,raw.crop(crop)))
+            x0,y0=round(bx*3),round(by*3)
+            cw,ch=round(bw*3),round(bh*3)
+            bounds=(x0,y0,x0+cw,y0+ch)
+            captures.append((name,raw.crop(bounds)))
         for i in range(1,len(captures)):
             delta = max(abs(a-b) for r,s in zip(geometry[0],geometry[i]) for a,b in zip(r,s))
             assert len(geometry[0]) == len(geometry[i]) and delta < .05, delta
@@ -624,7 +567,6 @@ def safe_area_flow(browser):
       e.style.setProperty('--mobile-safe-right', '16px');
       e.style.setProperty('--mobile-safe-bottom', '21px');
     }""")
-    page.get_by_role("button", name="PLAY DINO DICE").tap()
     page.locator(".app-shell").wait_for(state="visible")
     page.get_by_role("button", name="My Pocket", exact=True).tap()
     page.get_by_role("button", name="Stage 100 tokens").tap()
@@ -639,7 +581,7 @@ def safe_area_flow(browser):
         return r.left >= safe.left && r.top >= safe.top && r.right <= safe.right && r.bottom <= safe.bottom;
       };
       window.scrollTo(100, 100);
-      return contained('.app-shell') && contained('.outer-header-actions > .mobile-exit')
+      return contained('.app-shell')
         && scrollX === 0 && scrollY === 0;
     }""")
     page.get_by_role("button", name="My Pocket", exact=True).tap()
@@ -651,10 +593,10 @@ def safe_area_flow(browser):
     }""")
     assert page.get_by_role("button", name="Exit game view").count() == 0
     page.get_by_role("button", name="Close pocket").tap()
-    exit_game(page)
+    assert page.evaluate(CENTERED)
     assert not errors, errors
     page.close()
-    print("PASS simulated asymmetric safe areas, touch placement, modal centering and touch exit", flush=True)
+    print("PASS simulated asymmetric safe areas, touch placement, modal centering and direct play", flush=True)
 
 
 def visible_viewport_flow(browser):
@@ -662,7 +604,6 @@ def visible_viewport_flow(browser):
       Object.defineProperty(screen, 'width', {get: () => 874});
       Object.defineProperty(screen, 'height', {get: () => 402});
     """)
-    page.get_by_role("button", name="PLAY DINO DICE").tap()
     fund(page)
     # Emulate a browser bar and asymmetric visible origin without resizing the
     # layout viewport. The physical browser itself remains outside the DOM.
@@ -680,14 +621,9 @@ def visible_viewport_flow(browser):
     page.evaluate("() => new Promise(r=>requestAnimationFrame(()=>requestAnimationFrame(()=>requestAnimationFrame(r))))")
     page.wait_for_function("""() => {
       const safe = document.querySelector('.mobile-safe-area').getBoundingClientRect();
-      const x = document.querySelector('.outer-header-actions > .mobile-exit').getBoundingClientRect();
       const shell = document.querySelector('.app-shell').getBoundingClientRect();
-      const p = document.querySelector('.pocket-access').getBoundingClientRect();
-      const scale = Number(getComputedStyle(document.querySelector('.environment')).getPropertyValue('--fit-scale'));
-      return x.right <= safe.right - 8 * scale + .2 && x.left > p.right && x.top >= safe.top &&
-             x.bottom <= safe.bottom && shell.left >= safe.left && shell.right <= safe.right &&
-             shell.top >= safe.top && shell.bottom <= safe.bottom &&
-             !!document.elementFromPoint(x.x+x.width/2,x.y+x.height/2)?.closest('.mobile-exit');
+      return Math.abs(shell.left+shell.right-safe.left-safe.right)<1 &&
+             Math.abs(shell.top+shell.bottom-safe.top-safe.bottom)<1;
     }""")
     page.get_by_role("button", name="My Pocket", exact=True).tap()
     assert page.locator(".pocket-dialog").evaluate("""e => {
@@ -711,7 +647,7 @@ def visible_viewport_flow(browser):
     }""", arg=before)
     after = page.locator(".app-shell").bounding_box()
     assert abs(before["width"]-after["height"])<1 and abs(before["height"]-after["width"])<1, (before,after)
-    # Restoring browser space cannot enlarge the already measured common fit.
+    # Returning to the original available area restores the deterministic fit.
     page.wait_for_timeout(250)
     page.evaluate("""() => {
       for (const key of ['width','height','offsetTop','offsetLeft']) delete window.visualViewport[key];
@@ -719,12 +655,60 @@ def visible_viewport_flow(browser):
     }""")
     page.wait_for_timeout(300)
     larger = page.locator(".app-shell").bounding_box()
-    assert abs(larger["width"]-after["width"])<1 and abs(larger["height"]-after["height"])<1
-    page.get_by_role("button", name="Exit game view").tap()
-    page.get_by_role("button", name="RESUME DINO DICE").wait_for()
+    page.evaluate("""() => window.dispatchEvent(new Event('pageshow'))""")
+    assert larger["width"] >= after["width"] - 1 and larger["height"] >= after["height"] - 1
+    # A hidden/visible page and a transient pinch report must recover
+    # without storing the smaller dimensions as a persistent scale ceiling.
+    original = page.locator(".app-shell").bounding_box()
+    page.evaluate("""() => {
+      Object.defineProperty(visualViewport,'width',{configurable:true,get:()=>200});
+      Object.defineProperty(visualViewport,'height',{configurable:true,get:()=>350});
+      visualViewport.dispatchEvent(new Event('resize'));
+    }""")
+    page.wait_for_timeout(200)
+    assert page.locator(".app-shell").bounding_box()["height"] < original["height"]
+    page.evaluate("""() => {
+      for(const key of ['width','height']) delete visualViewport[key];
+      window.dispatchEvent(new Event('focus'));
+      document.dispatchEvent(new Event('visibilitychange'));
+    }""")
+    page.wait_for_timeout(900)
+    recovered = page.locator(".app-shell").bounding_box()
+    assert abs(recovered["height"] - original["height"]) < .1
+    assert abs(recovered["width"] - original["width"]) < .1
+    assert page.evaluate(CENTERED)
+    page.evaluate("""() => {
+      Object.defineProperty(visualViewport,'scale',{configurable:true,get:()=>1.2});
+      Object.defineProperty(visualViewport,'width',{configurable:true,get:()=>160});
+      Object.defineProperty(visualViewport,'height',{configurable:true,get:()=>280});
+      window.dispatchEvent(new Event('focus'));
+    }""")
+    page.wait_for_timeout(800)
+    assert abs(page.locator(".app-shell").bounding_box()["height"]-original["height"])<.1
+    page.evaluate("""() => {
+      for(const key of ['scale','width','height']) delete visualViewport[key];
+      visualViewport.dispatchEvent(new Event('resize'));
+    }""")
+    page.wait_for_timeout(200)
+    # Multiple native touch sequences, with no locator polling between taps,
+    # must produce distinct placements rather than a browser zoom gesture.
+    field = page.locator('[data-bet="field"]')
+    bounds = field.bounding_box()
+    assert bounds
+    point = {"x":bounds["x"]+bounds["width"]/2,"y":bounds["y"]+bounds["height"]/2}
+    session = page.context.new_cdp_session(page)
+    for _ in range(3):
+        session.send("Input.dispatchTouchEvent", {"type":"touchStart","touchPoints":[point]})
+        session.send("Input.dispatchTouchEvent", {"type":"touchEnd","touchPoints":[]})
+    page.wait_for_function("document.querySelector('[data-bet=field] .token-value')?.textContent === '3'")
+    assert page.evaluate("Math.abs(visualViewport.scale-1)<.001")
+    assert field.locator('.token-value').inner_text() == '3'
+    assert field.evaluate("""e => !e.dispatchEvent(new MouseEvent('contextmenu', {bubbles:true, cancelable:true}))""")
+    assert field.evaluate("""e => !e.dispatchEvent(new MouseEvent('dblclick', {bubbles:true, cancelable:true}))""")
+    assert not page.locator(".mobile-launch,.mobile-exit").count()
     assert not errors, errors
     page.close()
-    print("PASS measured visible browser area, offset pocket, orientation-neutral fit and touch exit", flush=True)
+    print("PASS measured visible browser area, offset pocket, orientation-neutral fit and rapid taps", flush=True)
 
 
 if __name__ == "__main__":

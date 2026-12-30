@@ -1,9 +1,16 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { leaveFullscreen, lockLandscape, requestFullscreen, unlockOrientation } from '../../src/mobile/fullscreen';
+import { leaveFullscreen, lockLandscape, requestFullscreen, supportsFullscreen, unlockOrientation } from '../../src/mobile/fullscreen';
 
 afterEach(() => vi.unstubAllGlobals());
 
 describe('Optional fullscreen and orientation capabilities', () => {
+  it('requires both enabled fullscreen and an actual request method', () => {
+    vi.stubGlobal('document', { fullscreenEnabled: true, documentElement: {} });
+    expect(supportsFullscreen()).toBe(false);
+    vi.stubGlobal('document', { fullscreenEnabled: true, documentElement: { requestFullscreen: vi.fn() } });
+    expect(supportsFullscreen()).toBe(true);
+  });
+
   it('does not request fullscreen when unavailable', async () => {
     const request = vi.fn();
     vi.stubGlobal('document', { fullscreenEnabled: false, documentElement: { requestFullscreen: request } });

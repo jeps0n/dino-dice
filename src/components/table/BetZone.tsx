@@ -3,6 +3,7 @@ import { isDarkSideBet, type BetId } from '../../game/bets';
 import type { GameState } from '../../game/state';
 import { eligibilityError, placementError, isOpposingWager, wagerMinimumViolation } from '../../game/rules';
 import { isLocked } from '../../game/wagerRemoval';
+import { WagerLimits } from './WagerLimits';
 import { WagerToken } from './WagerToken';
 import { wagerLabel } from '../../game/statusMessages';
 import { workingStatus } from '../../game/workingState';
@@ -11,6 +12,7 @@ export interface BetZoneProps {
   state: GameState;
   onPlace: (id: BetId) => void;
   locked?: boolean;
+  showLimits?: boolean;
 }
 interface Props extends BetZoneProps {
   id: BetId;
@@ -19,7 +21,7 @@ interface Props extends BetZoneProps {
   label?: string;
 }
 
-export function BetZone({ id, state, onPlace, children, className = '', label = wagerLabel(id), locked = false }: Props) {
+export function BetZone({ id, state, onPlace, children, className = '', label = wagerLabel(id), locked = false, showLimits = false }: Props) {
   const amount = state.wagers[id] ?? 0;
   const error = eligibilityError(state, id);
   const placement = placementError(state, id);
@@ -48,6 +50,7 @@ export function BetZone({ id, state, onPlace, children, className = '', label = 
         <span className="zone-label">{children}</span>
       </span>
       {amount > 0 && <WagerToken amount={amount} working={working} locked={wagerLocked} minimum={minimum?.minimum} />}
+      {showLimits && <WagerLimits state={state} id={id} />}
     </button>
   );
 }

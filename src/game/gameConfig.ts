@@ -1,4 +1,5 @@
-import { DEFAULT_MINIMUM_WAGER, ODDS_MULTIPLIERS, type OddsMultiplierSchedule } from './wagerLimitConfig';
+import { DEFAULT_MINIMUM_WAGER } from './wagerLimitConfig';
+import { NUMBER_PAYOUTS } from './numberPayoutConfig';
 
 export const POINTS = [4, 5, 6, 8, 9, 10] as const;
 export type Point = (typeof POINTS)[number];
@@ -11,14 +12,13 @@ const NEW_WAGER_OVERRIDE_POLICY: NewWagerOverridePolicy = 'inherit';
 export const HOUSE_RULES = {
   startingPocket: 100,
   insertDenominations: [1, 5, 20, 100],
-  chipDenominations: [1, 5, 25, 100, 500],
+  chipDenominations: [1, 5, 25, 100],
   minimumWager: DEFAULT_MINIMUM_WAGER,
   hopPayouts: { double: 30, mixed: 15 },
   minimumTotal: 3,
+  maximumTotal: 3000,
   linePayout: 1,
   oddsPrompt: { multipliers: [1, 2, 3], timeoutMs: 6000 },
-  // Change individual entries to configure a different house odds schedule.
-  oddsMultiplier: ODDS_MULTIPLIERS,
   placement: {
     allowOpposingLines: false,
     allowOpposingNumberBets: false,
@@ -49,14 +49,7 @@ export const HOUSE_RULES = {
   field: { winningTotals: [2, 3, 4, 9, 10, 11, 12], two: 2, twelve: 3, other: 1 },
   big: { payout: 1 },
   // True odds are shared by contract odds, Buy and Lay.
-  numberPayouts: {
-    4: { place: [9, 5], trueOdds: [2, 1] },
-    5: { place: [7, 5], trueOdds: [3, 2] },
-    6: { place: [7, 6], trueOdds: [6, 5] },
-    8: { place: [7, 6], trueOdds: [6, 5] },
-    9: { place: [7, 5], trueOdds: [3, 2] },
-    10: { place: [9, 5], trueOdds: [2, 1] },
-  },
+  numberPayouts: NUMBER_PAYOUTS,
   commission: {
     buy: { rate: 0.05, basis: 'stake', timing: 'win' },
     lay: { rate: 0.05, basis: 'grossProfit', timing: 'win' },
@@ -85,4 +78,4 @@ export const HOUSE_RULES = {
     horn: ['horn-2', 'horn-3', 'horn-11', 'horn-12'],
     'c-and-e': ['any-craps', 'horn-11'],
   },
-} as const satisfies { oddsMultiplier: OddsMultiplierSchedule; [key: string]: unknown };
+} as const;

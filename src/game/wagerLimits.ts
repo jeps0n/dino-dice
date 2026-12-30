@@ -1,4 +1,4 @@
-import { isOddsBet, type BetId } from './bets';
+import { isOddsBet, numberBet, type BetId } from './bets';
 import { oddsParent } from './contracts';
 import { HOUSE_RULES } from './gameConfig';
 import type { GameState } from './state';
@@ -15,6 +15,6 @@ export function maximumWager(state: GameState, id: BetId): number {
   if (!isOddsBet(id)) return configured;
   const parent = oddsParent(id, state.point);
   if (!parent) return 0;
-  const base = state.wagers[parent.id] ?? 0;
-  return Math.min(configured, Math.floor(base * HOUSE_RULES.oddsMultiplier[parent.family][parent.point]));
+  const reference = numberBet(parent.dark ? 'lay' : 'buy', parent.point);
+  return Math.min(configured, WAGER_LIMITS[reference]!.maximum!);
 }

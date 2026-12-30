@@ -5,8 +5,8 @@
   position: absolute;
   z-index: 2;
   pointer-events: none;
-  left: clamp(var(--token-x-edge), var(--token-x, 50%), calc(100% - var(--token-x-edge)));
-  top: clamp(var(--token-edge), var(--token-y, 50%), calc(100% - var(--token-edge)));
+  left: var(--token-center-x);
+  top: var(--token-center-y);
   transform: translate(-50%, -50%);
   display: grid;
   place-items: center;
@@ -97,6 +97,8 @@
   --token-edge: min(calc(var(--token-size) / 2 + var(--token-clearance)), 50%);
   --token-x-edge: var(--token-edge);
   --token-x: 50%;
+  --token-center-x: clamp(var(--token-x-edge), var(--token-x), calc(100% - var(--token-x-edge)));
+  --token-center-y: clamp(var(--token-edge), var(--token-y, 50%), calc(100% - var(--token-edge)));
 }
 
 .number-column .bet-zone {

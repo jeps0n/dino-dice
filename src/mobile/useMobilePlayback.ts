@@ -1,75 +1,47 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { leaveFullscreen, lockLandscape, requestFullscreen, unlockOrientation } from './fullscreen';
+import { leaveFullscreen, lockLandscape, requestFullscreen, supportsFullscreen, unlockOrientation } from './fullscreen';
 
-/** Fullscreen is optional; the same launch/exit flow works in a normal viewport. */
+/** Only a successful native fullscreen request enables the immersive exit. */
 export function useMobilePlayback() {
-  const [entered, setEntered] = useState(false);
+  const [supported, setSupported] = useState(supportsFullscreen);
+  const [fullscreen, setFullscreen] = useState(false);
   const [hasPlayed, setHasPlayed] = useState(false);
   const [requesting, setRequesting] = useState(false);
-  const active = useRef(false);
   const pending = useRef(false);
-  const exiting = useRef(false);
-  const nativeFullscreen = useRef(false);
-  const attempt = useRef(0);
-  const playing = entered;
+  const playing = !supported || fullscreen;
 
-  useEffect(() => {
-    if (playing) setHasPlayed(true);
-  }, [playing]);
-
-  const returnToLaunch = useCallback(() => {
-    active.current = false;
-    nativeFullscreen.current = false;
-    attempt.current++;
-    setEntered(false);
-    exiting.current = true;
-    setRequesting(true);
-    void leaveFullscreen().finally(() => {
-      exiting.current = false;
-      setRequesting(pending.current);
-    });
+  const exit = useCallback(() => {
+    void leaveFullscreen();
   }, []);
 
   useEffect(() => {
     function fullscreenChanged() {
-      if (document.fullscreenElement === document.documentElement) {
-        if (active.current) nativeFullscreen.current = true;
-        else void leaveFullscreen();
-      } else if (nativeFullscreen.current) {
-        returnToLaunch();
-      }
+      const entered = document.fullscreenElement === document.documentElement;
+      setFullscreen(entered);
+      if (!entered) unlockOrientation();
     }
     document.addEventListener('fullscreenchange', fullscreenChanged);
-    return () => {
-      document.removeEventListener('fullscreenchange', fullscreenChanged);
-      active.current = false;
-      attempt.current++;
-      void leaveFullscreen();
-    };
-  }, [returnToLaunch]);
+    return () => document.removeEventListener('fullscreenchange', fullscreenChanged);
+  }, []);
 
   async function enter() {
-    if (active.current || pending.current || exiting.current) return;
-    active.current = true;
+    if (!supported || pending.current || fullscreen) return;
     pending.current = true;
-    const generation = ++attempt.current;
-    setEntered(true);
     setRequesting(true);
-
-    const fullscreen = await requestFullscreen();
-    if (attempt.current !== generation) {
-      if (fullscreen) await leaveFullscreen();
-    } else {
-      nativeFullscreen.current = fullscreen;
-      // Some installed mobile browsers support locking without fullscreen.
-      // A rejected request leaves the CSS landscape fallback in control.
-      void lockLandscape().then(() => {
-        if (!active.current) unlockOrientation();
-      });
-    }
+    const entered = await requestFullscreen();
     pending.current = false;
-    setRequesting(exiting.current);
+    setRequesting(false);
+    setHasPlayed(true);
+
+    if (!entered || document.fullscreenElement !== document.documentElement) {
+      // Unsupported and denied browsers go directly to the normal cabinet.
+      setSupported(false);
+      return;
+    }
+    setFullscreen(true);
+    await lockLandscape();
+    if (document.fullscreenElement !== document.documentElement) unlockOrientation();
   }
 
-  return { entered, playing, hasPlayed, requesting, enter, exit: returnToLaunch };
+  return { playing, fullscreen, hasPlayed, requesting, enter, exit };
 }

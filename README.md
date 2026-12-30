@@ -14,9 +14,9 @@ Whether you're learning the game or a seasoned dice roller, there's a place for 
 - Place, Buy, Lay, Field and Big 6/8
 - Hardways, Propositions and 17 exact-combination Hop bets
 - Dem Bonez Bonus — collect distinct roll totals before a seven
-- Working-bet controls, contract locks, odds shortcuts and wager validation
+- Working-bet controls, contract locks, odds shortcuts, wager limits and validation
 - Animated settlements, live win display and roll history
-- Responsive cabinet with landscape mobile play and session resume
+- Responsive cabinet with landscape mobile play and native fullscreen where supported
 
 Start with 100 Pocket Tokens, load the table and roll.
 
@@ -54,7 +54,7 @@ src/
 ├── components/       # Cabinet, table, controls and dialogs
 ├── presentation/     # Feedback and settlement animations
 ├── layout/           # Viewport fitting and table geometry
-├── mobile/           # Launch, fullscreen and resume
+├── mobile/           # Mobile viewport and native fullscreen
 ├── styles/           # Shared theme and component styles
 ├── dev/              # Development-only roll controls
 ├── App.tsx

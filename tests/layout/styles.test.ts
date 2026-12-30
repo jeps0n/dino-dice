@@ -13,8 +13,10 @@ describe('Fixed CSS geometry', () => {
     expect(tokens).not.toMatch(/--token-size\s*:/);
     expect(tokens).toContain('width: var(--token-size)');
     expect(tokens).toContain('height: var(--token-size)');
-    expect(tokens).toContain('left: clamp(var(--token-x-edge)');
-    expect(tokens).toContain('top: clamp(var(--token-edge)');
+    expect(tokens).toContain('--token-center-x: clamp(var(--token-x-edge)');
+    expect(tokens).toContain('left: var(--token-center-x)');
+    expect(tokens).toContain('--token-center-y: clamp(var(--token-edge)');
+    expect(tokens).toContain('top: var(--token-center-y)');
   });
 
   it('uses one real structural frame with a shared felt gutter', () => {

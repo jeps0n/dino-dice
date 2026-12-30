@@ -16,10 +16,10 @@ Load your tokens, choose your wagers and roll the dice.
 
 1. Open **My Pocket**. Each new game starts with 100 Pocket Tokens and an empty table.
 2. Select tokens (1, 5, 20 or 100), choose **Add Tokens**, then **PLAY NOW**.
-3. Pick a wager token (1, 5, 25, 100 or 500) and tap a betting area to place it.
+3. Pick a wager token (1, 5, 25 or 100) and tap a betting area to place it.
 4. Place at least **3 working tokens** (see exceptions below), then select **ROLL**.
 
-On mobile, select **PLAY DINO DICE** to enter landscape play. Hold the phone with either landscape edge down. If orientation locking is unavailable, the table also displays sideways in portrait, with its bottom toward the phone’s right edge. My Pocket stays upright in the browser viewport; close it before using the game’s X to return to the launch screen. **RESUME DINO DICE** restores the session. Refreshing starts a new game.
+On mobile, the table opens directly when native fullscreen is unavailable. Where the browser supports genuine fullscreen, **PLAY DINO DICE** enters that mode and the game's X returns to the launch screen. **RESUME DINO DICE** restores the session. Hold the phone with either landscape edge down; in portrait the table displays sideways, with its bottom toward the phone’s right edge. My Pocket stays upright in the browser viewport. Refreshing starts a new game.
 
 Fullscreen is requested where supported. On iPhone, Safari may retain its browser controls. For an optional app-like view on iOS 26, use Safari’s Share menu, **Add to Home Screen**, then **Open as Web App**. No installation is required to play in the browser.
 
@@ -199,30 +199,27 @@ Committed stakes still form part of your total tokens.
 
 ## Wager limits
 
-These are the simulation's current provisional limits in whole tokens, per position.
+Tap the **?** above Don't Come to show or hide limits. The header key identifies MIN BET (red), MAX BET (green), and MAX WIN (gold; stake plus net profit). TABLE MAX appears in the control bar. Switch specialty tabs to inspect their limits; the readouts remain visible throughout wagering and dismiss when a valid roll begins. Actual returns follow KEEP/GIVE rules. Line odds show a limit once a point is established.
 
 | Wager | Maximum stake |
 | --- | ---: |
-| Flat and traveled contracts | 500 |
-| Place 4, 5, 9, 10 | 500 |
-| Place 6, 8 | 600 |
-| Buy, all numbers | 500 |
-| Lay 4, 10 | 1,000 |
-| Lay 5, 9 | 750 |
-| Lay 6, 8 | 600 |
-| Field, Big 6/8 | 500 |
-| Any Seven | 250 |
-| Hard 4/10, Any Craps, C & E | 140 |
-| Hard 6/8 | 110 |
-| Individual 3/11, mixed Hop | 65 |
-| Individual 2/12, double Hop | 30 |
-| HORN | 145 |
-| Bonus SMALL/TALL | 30 |
-| Bonus ALL | 5 |
+| Flat and traveled contracts | 200 |
+| Place 4, 5, 9, 10 | 200 |
+| Place 6, 8 | 240 |
+| Buy and Pass/Come odds | 200 |
+| Lay and Don't Pass/Don't Come odds, 4/10 | 400 |
+| Lay and Don't Pass/Don't Come odds, 5/9 | 300 |
+| Lay and Don't Pass/Don't Come odds, 6/8 | 240 |
+| Field, Big 6/8 | 200 |
+| Hardways, Any Seven, Any Craps, C & E | 50 |
+| Individual 2/3/11/12 and Hop bets | 25 |
+| HORN | 100 |
+| Bonus SMALL/TALL | 50 |
+| Bonus ALL | 25 |
 
-The minimum for each position is 1 token, except HORN (4 to roll).
+Each position has a one-token minimum except HORN, which requires four to roll. The table accepts up to 3,000 committed tokens, including OFF wagers. Total Wager and the roll minimum still count only working stakes.
 
-Odds are capped at 100× the parent stake (configurable by contract and point), subject to lower position caps. No separate payout or total-table cap. Legally placed established or traveled contracts may finish despite changes to destination limits.
+Odds require an eligible parent contract, but the cap does not depend on the flat stake. The 1×, 2× and 3× shortcuts remain optional and obey the same limits. Buy caps use a 200-token stake; Lay caps use a 200-token gross profit target. Odds mirror these caps without commission. These are simulation settings informed by observed electronic craps limits; the odds caps, 3,000-token table cap and selected paytables reflect Dino Dice house settings.
 
 ## House rules and references
 

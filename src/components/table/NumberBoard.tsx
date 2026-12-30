@@ -26,7 +26,7 @@ function TravelRow({ wrongSide, point, ...zone }: BetZoneProps & { wrongSide?: b
   );
 }
 
-export function NumberBoard({ onResetPoint, ...zone }: BetZoneProps & { onResetPoint: () => void }) {
+export function NumberBoard({ onResetPoint, onToggleLimits, ...zone }: BetZoneProps & { onResetPoint: () => void; onToggleLimits?: () => void }) {
   const { state } = zone;
   const resetAvailable = !zone.locked && canResetPoint(state);
   return (
@@ -56,6 +56,11 @@ export function NumberBoard({ onResetPoint, ...zone }: BetZoneProps & { onResetP
           <button className="reset-point" type="button" onClick={onResetPoint}>RESET POINT</button>
         )}
       </div>
+      {onToggleLimits && (
+        <button type="button" className="wager-limit-toggle" aria-label="Show wager limits"
+          title="Wager limits: red minimum, green maximum, gold maximum win (including stake)"
+          aria-pressed={!!zone.showLimits} onClick={onToggleLimits} disabled={zone.locked}>?</button>
+      )}
       <PointPuck point={state.point} />
     </div>
   );

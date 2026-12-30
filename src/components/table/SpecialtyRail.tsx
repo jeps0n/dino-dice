@@ -53,7 +53,7 @@ export function SpecialtyRail(zone: BetZoneProps) {
             onClick={() => setActiveTab(tab.id)}
           >
             <strong className="specialty-tab-count"><CenteredReadout text={formatTokenAmount(workingWagerTotal(zone.state, tab.wagers))} /></strong>
-            <span>{tab.label}</span>
+            <span>{tab.id === 'classic' ? <>HARDWAYS <span className="specialty-connector">&amp;</span> PROPS</> : tab.label}</span>
           </button>
         ))}
       </div>

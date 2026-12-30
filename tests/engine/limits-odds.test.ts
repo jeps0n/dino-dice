@@ -30,22 +30,22 @@ describe('Position limits', () => {
     expect(rejected.message).toContain('maximum');
   });
 
-  it('distinguishes PLACE 6/8 from BUY 6/8; all 500 denominations remain supported', () => {
-    expect(maximumWager(funded(), 'place-6')).toBe(600);
-    expect(maximumWager(funded(), 'buy-6')).toBe(500);
-    const state = transition(funded({ chip: 500 }), { type: 'place', id: 'buy-6' }).state;
-    expect(state.wagers['buy-6']).toBe(500);
-    expect(state.credits).toBe(9500);
+  it('distinguishes PLACE 6/8 from BUY 6/8; only approved denominations remain supported', () => {
+    expect(maximumWager(funded(), 'place-6')).toBe(240);
+    expect(maximumWager(funded(), 'buy-6')).toBe(200);
+    const state = transition(funded({ chip: 100 }), { type: 'place', id: 'buy-6' }).state;
+    expect(state.wagers['buy-6']).toBe(100);
+    expect(state.credits).toBe(9900);
   });
 
   it('derives profit estimates from the same commission, composite and true-odds rules', () => {
     const state = funded();
-    expect(maximumPotentialProfit(state, 'place-6')).toBe(700);
-    expect(maximumPotentialProfit(state, 'buy-6')).toBe(575);
-    expect(maximumPotentialProfit(state, 'lay-10')).toBe(475);
-    expect(maximumPotentialProfit(state, 'horn')).toBe(978.75);
-    expect(maximumPotentialProfit(state, 'bonus-all')).toBe(775);
-    expect(maximumPotentialProfit(funded({ point: 4, wagers: { pass: 3 } }), 'pass-odds')).toBe(600);
+    expect(maximumPotentialProfit(state, 'place-6')).toBe(280);
+    expect(maximumPotentialProfit(state, 'buy-6')).toBe(230);
+    expect(maximumPotentialProfit(state, 'lay-10')).toBe(190);
+    expect(maximumPotentialProfit(state, 'horn')).toBe(675);
+    expect(maximumPotentialProfit(state, 'bonus-all')).toBe(3875);
+    expect(maximumPotentialProfit(funded({ point: 4, wagers: { pass: 3 } }), 'pass-odds')).toBe(400);
   });
 
   it('does not treat the HORN minimum as a denomination or allow rolling an incomplete HORN', () => {
@@ -86,11 +86,11 @@ describe('Odds conveniences', () => {
   });
 
   it('revalidates choices against actual funds and leaves the selected denomination alone', () => {
-    const state = funded({ point: 6, wagers: { pass: 3 }, credits: 6, chip: 500 });
+    const state = funded({ point: 6, wagers: { pass: 3 }, credits: 6, chip: 100 });
     const choices = oddsChoices(state, { id: 'pass-odds', point: 6, base: 3 });
     expect(choices.map(choice => !!choice.error)).toEqual([false, false, true]);
     const result = transition(state, { type: 'place-odds', id: 'pass-odds', amount: 6 }).state;
-    expect(result.chip).toBe(500);
+    expect(result.chip).toBe(100);
     expect(result.credits).toBe(0);
     expect(result.wagers['pass-odds']).toBe(6);
     expect(result.credits + wagerTotal(result.wagers)).toBe(state.credits + wagerTotal(state.wagers));
@@ -98,7 +98,7 @@ describe('Odds conveniences', () => {
   });
 
   it('shares the odds cap and refuses invalid or non-odds shortcut amounts', () => {
-    const state = funded({ point: 6, wagers: { pass: 3, 'pass-odds': 297 } });
+    const state = funded({ point: 6, wagers: { pass: 3, 'pass-odds': 197 } });
     expect(amountPlacementError(state, 'pass-odds', 3)).toBeNull();
     for (const amount of [4, 0, -1, 1.5, NaN, Infinity]) {
       expect(transition(state, { type: 'place-odds', id: 'pass-odds', amount }).state).toBe(state);

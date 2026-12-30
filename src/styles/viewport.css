@@ -60,6 +60,7 @@
 }
 
 .brand {
+  position: relative;
   display: flex;
   align-items: baseline;
   padding-inline-end: 175px;
@@ -83,6 +84,7 @@
 }
 
 .shell-header {
+  position: relative;
   display: grid;
   grid-template-columns: max-content minmax(0, 1fr) max-content;
 }

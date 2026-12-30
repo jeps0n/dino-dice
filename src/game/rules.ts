@@ -67,6 +67,9 @@ export function amountPlacementError(state: GameState, id: BetId, amount: number
   if ((state.wagers[id] ?? 0) + amount > maximum) {
     return isOddsBet(id) ? 'Maximum odds reached.' : `${wagerLabel(id)} maximum is ${maximum} tokens.`;
   }
+  if (wagerTotal(state.wagers) + amount > RULES.maximumTotal) {
+    return `Table maximum is ${RULES.maximumTotal} committed tokens.`;
+  }
   return state.credits < amount ? 'Not enough Game Tokens.' : null;
 }
 
@@ -107,7 +110,8 @@ export function validateRoll(state: GameState) {
     const maximum = maximumWager(state, id);
     return !isLocked(id, state) && !isTravelBet(id) && maximum > 0 && (state.wagers[id] ?? 0) > maximum;
   });
-  const message = conflict ?? (excessive ? `${wagerLabel(excessive)} maximum is ${maximumWager(state, excessive)} tokens.` : null) ?? (first
+  const message = conflict ?? (committedTotal > RULES.maximumTotal
+    ? `Table maximum is ${RULES.maximumTotal} committed tokens.` : null) ?? (excessive ? `${wagerLabel(excessive)} maximum is ${maximumWager(state, excessive)} tokens.` : null) ?? (first
     ? `${wagerLabel(first.id)} requires at least ${first.minimum} tokens.`
     : null) ?? (
     !lockedOnly && workingTotal < RULES.minimumTotal

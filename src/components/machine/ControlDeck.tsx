@@ -13,9 +13,10 @@ interface Props {
   rolling: boolean;
   busy?: boolean;
   devArmed?: boolean;
+  showLimits?: boolean;
 }
 
-export function ControlDeck({ state, dispatch, onRoll, rolling, busy = rolling, devArmed = false }: Props) {
+export function ControlDeck({ state, dispatch, onRoll, rolling, busy = rolling, devArmed = false, showLimits = false }: Props) {
   const { workingTotal, valid, status, message } = validateRoll(state);
   const working = displayedWorking(state);
   const clear = clearingAction(state);
@@ -46,6 +47,12 @@ export function ControlDeck({ state, dispatch, onRoll, rolling, busy = rolling, 
         />
         <PreviousRollMetrics metrics={state.lastRoll} />
       </div>
+      {showLimits && (
+        <div className="table-limit-summary">
+          <span className="control-label">TABLE MAX</span>
+          <strong className="limit-maximum">{HOUSE_RULES.maximumTotal}</strong>
+        </div>
+      )}
       <div className="chip-picker" aria-label="Select wager denomination">
         {HOUSE_RULES.chipDenominations.map(amount => (
           <button

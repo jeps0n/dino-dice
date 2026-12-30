@@ -12,16 +12,18 @@ interface Props {
   onPlace: (id: BetId) => void;
   rolling: boolean;
   onResetPoint: () => void;
+  showLimits?: boolean;
+  onToggleLimits?: () => void;
 }
 
-export function BettingSurface({ state, onPlace, rolling, onResetPoint }: Props) {
+export function BettingSurface({ state, onPlace, rolling, onResetPoint, showLimits = false, onToggleLimits }: Props) {
   const table = useEqualComeArea();
-  const zone = { state, onPlace, locked: rolling };
+  const zone = { state, onPlace, locked: rolling, showLimits };
   return (
     <main className="surface" aria-label="Betting surface">
       <SpecialtyRail {...zone} />
       <section ref={table} className="table-main" aria-label="Standard craps wagers">
-        <NumberBoard {...zone} onResetPoint={onResetPoint} />
+        <NumberBoard {...zone} onResetPoint={onResetPoint} onToggleLimits={onToggleLimits} />
         <div className="collection-frame single-wager-frame come-frame">
           <BetZone {...zone} id="come" className="wide-zone come" label="Come">COME</BetZone>
         </div>

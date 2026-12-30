@@ -26,13 +26,15 @@ export function MobileExperience() {
   const viewport = useVisibleViewport();
 
   return (
-    <MobileExitContext.Provider value={playback.exit}>
-      <main className="mobile-experience" ref={viewport}>
+    <MobileExitContext.Provider value={playback.fullscreen ? playback.exit : null}>
+      <main className="mobile-experience" ref={viewport}
+        onContextMenu={event => event.preventDefault()}
+        onDoubleClick={event => event.preventDefault()}>
         <div className="mobile-safe-area">
           <div className="mobile-cabinet" data-visible={playback.playing} inert={!playback.playing}>
             <App active={playback.playing} embedded />
           </div>
-          {!playback.entered && (
+          {!playback.playing && (
             <MobileLaunch resume={playback.hasPlayed} requesting={playback.requesting} onPlay={playback.enter} />
           )}
         </div>

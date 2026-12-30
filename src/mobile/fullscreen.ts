@@ -2,9 +2,14 @@ type LockableOrientation = ScreenOrientation & {
   lock?: (orientation: 'landscape') => Promise<void>;
 };
 
+export function supportsFullscreen(): boolean {
+  return typeof document !== 'undefined' && document.fullscreenEnabled
+    && typeof document.documentElement.requestFullscreen === 'function';
+}
+
 /** The fullscreen request must begin inside the player's click handler. */
 export async function requestFullscreen(): Promise<boolean> {
-  if (!document.fullscreenEnabled || !document.documentElement.requestFullscreen) return false;
+  if (!supportsFullscreen()) return false;
   try {
     await document.documentElement.requestFullscreen({ navigationUI: 'hide' });
     return document.fullscreenElement === document.documentElement;

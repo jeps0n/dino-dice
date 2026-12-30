@@ -235,7 +235,7 @@ GEOMETRY = """() => {
       errors.push('Inconsistent felt gutter in '+frame.className);
   }
   if (getComputedStyle($('.brand')).userSelect !== 'none') errors.push('Native selection enabled');
-  if (document.querySelectorAll('.chip-picker .chip').length!==5) errors.push('Missing denomination');
+  if (document.querySelectorAll('.chip-picker .chip').length!==4) errors.push('Missing denomination');
   const pass = rect($('[data-bet="pass"]')), dp = rect($('[data-bet="dont-pass"]'));
   if (Math.abs(pass.width-dp.width)>1 || Math.abs(pass.height-dp.height)>1)
     errors.push('Pass / Don’t Pass not equal');
@@ -378,6 +378,23 @@ def run(browser, width, height):
     assert page.locator(".win-display").inner_text() == ""
     page.get_by_role("button", name="Clear Last Bet").click()
     page.get_by_role("button", name="Clear All Bets").click()
+    # Limit information must not change the wager grid; the toggle stays clear of the puck.
+    toggle = page.get_by_role("button", name="Show wager limits")
+    before_limits = page.locator(".bet-zone").evaluate_all(
+        "(els) => els.map(e => [e.dataset.bet,e.offsetLeft,e.offsetTop,e.offsetWidth,e.offsetHeight])")
+    toggle.click()
+    assert toggle.get_attribute("aria-pressed") == "true"
+    assert page.locator('[data-bet="field"] .wager-limits').inner_text().split() == ["1", "200", "800"]
+    assert page.locator(".wager-limits").count() == page.locator(".bet-zone").count()
+    assert before_limits == page.locator(".bet-zone").evaluate_all(
+        "(els) => els.map(e => [e.dataset.bet,e.offsetLeft,e.offsetTop,e.offsetWidth,e.offsetHeight])")
+    assert page.evaluate("""() => {
+      const t=document.querySelector('.wager-limit-toggle').getBoundingClientRect();
+      const p=document.querySelector('.puck').getBoundingClientRect();
+      return t.left>=p.right || t.right<=p.left || t.top>=p.bottom || t.bottom<=p.top;
+    }""")
+    toggle.click()
+    assert page.locator(".wager-limits").count() == 0
     layout_before = page.locator(".bet-zone").evaluate_all(
         "(els) => els.map(e => [e.dataset.bet, e.offsetLeft, e.offsetTop, e.offsetWidth, e.offsetHeight])")
     assert page.get_by_role("button", name="Turn on bets", exact=True).is_visible()

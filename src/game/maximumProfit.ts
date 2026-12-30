@@ -8,6 +8,7 @@ import { bonusPayout } from './settlement/bonus';
 import { propositionProfitMultiplier } from './settlement/specialty';
 import type { GameState } from './state';
 import { maximumWager } from './wagerLimits';
+import { postTokens } from './tokens';
 
 /** Informational net profit at the configured stake limit, not a separate
  * settlement cap. The same paytables and commission math drive settlement. */
@@ -42,4 +43,9 @@ export function maximumPotentialProfit(state: GameState, id: BetId): number {
     return stake * HOUSE_RULES.linePayout;
   }
   return 0;
+}
+
+/** Total potential value including the stake, even when a winning stake stays on the table. */
+export function maximumPotentialReturn(state: GameState, id: BetId): number {
+  return postTokens(maximumWager(state, id) + maximumPotentialProfit(state, id));
 }

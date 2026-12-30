@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { fitViewport, fitMobileViewport, MOBILE_EXIT, MOBILE_CABINET, VIEWPORT, mobileScreenEnvelope, commonMobileEnvelope, mobileCabinetOffset } from '../../src/layout/viewport';
+import { fitViewport, fitMobileViewport, MOBILE_EXIT, MOBILE_CABINET, VIEWPORT, mobileScreenEnvelope } from '../../src/layout/viewport';
 
 const VIEWPORTS = [
   [1920, 1149], [1920, 928], [1920, 1080], [1440, 900], [1366, 768],
@@ -40,9 +40,9 @@ describe('Single-viewport full-board fit', () => {
 
 describe('One fixed mobile composition', () => {
   it.each([[667, 375], [844, 390], [874, 402], [932, 430], [1024, 768], [1400, 360]])(
-    'preserves every logical dimension and square exit at %i × %i', (width, height) => {
-      const fit = fitMobileViewport(width, height);
-      expect(fitMobileViewport(height, width)).toEqual(fit);
+    'preserves every logical dimension and square native exit at %i × %i', (width, height) => {
+      const fit = fitMobileViewport(width, height, undefined, true);
+      expect(fitMobileViewport(height, width, undefined, true)).toEqual(fit);
       expect(fit.logicalWidth).toBe(MOBILE_CABINET.width);
       expect(fit.logicalHeight).toBe(MOBILE_CABINET.height);
       const gutter = (width - fit.renderedWidth) / 2;
@@ -65,23 +65,22 @@ describe('One fixed mobile composition', () => {
     expect(fits[2].scale).toBe(fits[0].scale);
     expect(fits[2].renderedWidth).toBe(fits[0].renderedWidth);
     expect(fits[2].renderedHeight).toBe(fits[0].renderedHeight);
-    const requiredWidth = MOBILE_CABINET.width + 2 * (MOBILE_EXIT.size + MOBILE_EXIT.gap + MOBILE_EXIT.edgeClearance);
-    expect(fits[0].scale).toBeCloseTo(screen.width / requiredWidth, 10);
+    expect(fits[0].scale).toBeCloseTo((screen.width - 2 * MOBILE_CABINET.edgeClearance) / MOBILE_CABINET.width, 10);
   });
 
-  it('uses a symmetric intersection, not first or last orientation priority', () => {
-    const screen = mobileScreenEnvelope(956, 440, false);
-    const first = commonMobileEnvelope(commonMobileEnvelope(screen, 832, 325), 440, 753);
-    const second = commonMobileEnvelope(commonMobileEnvelope(screen, 440, 753), 832, 325);
-    expect(first).toEqual(second);
-    expect(first).toEqual({width:753, height:325});
-    expect(fitMobileViewport(832,325,first).scale).toEqual(fitMobileViewport(440,753,second).scale);
+  it('restores the same scale after a temporary smaller rectangle', () => {
+    const screen = mobileScreenEnvelope(956,440,true);
+    const original = fitMobileViewport(832,360,screen);
+    expect(fitMobileViewport(640,235,screen).scale).toBeLessThan(original.scale);
+    expect(fitMobileViewport(832,360,screen)).toEqual(original);
+    expect(fitMobileViewport(440,752,screen).scale).toBe(original.scale);
   });
 
-  it('never grows after a larger rectangle if a smaller common bound was measured', () => {
-    const common = commonMobileEnvelope(mobileScreenEnvelope(956,440,false), 820,325);
-    expect(fitMobileViewport(956,440,common).scale).toBe(fitMobileViewport(325,820,common).scale);
-    expect(fitMobileViewport(956,440).scale).toBeGreaterThan(fitMobileViewport(956,440,common).scale);
+  it('fits a smaller actual rectangle without altering the screen envelope', () => {
+    const screen = mobileScreenEnvelope(956,440,false);
+    const original = fitMobileViewport(956,440,screen);
+    expect(fitMobileViewport(820,325,screen).scale).toBeLessThan(original.scale);
+    expect(fitMobileViewport(956,440,screen)).toEqual(original);
   });
 
   it('does not reserve browser chrome in fullscreen or standalone mode', () => {
@@ -103,41 +102,21 @@ describe('One fixed mobile composition', () => {
 });
 
 
-describe('Shared mobile screen anchor', () => {
-  const screen = { width: 956, height: 440 };
-  const envelope = mobileScreenEnvelope(screen.width, screen.height, true);
 
-  it('aligns the measured phone browser rectangles without changing scale', () => {
-    const landscape = { width: 832, height: 360 };
-    const portrait = { width: 440, height: 752 };
-    const a = fitMobileViewport(landscape.width, landscape.height, envelope);
-    const b = fitMobileViewport(portrait.width, portrait.height, envelope);
-    expect(a.scale).toBe(b.scale);
-    const offset = (visible: typeof landscape, fit: typeof a, rotated: boolean) =>
-      mobileCabinetOffset(screen, { ...visible, centerX: 0, centerY: 0 }, fit, rotated, true);
-    const natural = offset(landscape, a, false);
-    const rotated = offset(portrait, b, true);
-    expect(natural.x).toBeCloseTo(40);
-    expect(natural.y).toBeCloseTo(0);
-    expect(rotated.x).toBeCloseTo(0);
-    expect(rotated.y).toBeCloseTo(20);
-    // The measured physical visible centers, expressed in landscape coordinates.
-    expect(478 + natural.x).toBeCloseTo(518 + rotated.x);
-    expect(240 + natural.y).toBeCloseTo(220 + rotated.y);
+describe('Ordinary browser cabinet fit', () => {
+  it('does not reserve an exit gutter outside native fullscreen', () => {
+    const browser = fitMobileViewport(832, 360);
+    const native = fitMobileViewport(832, 360, undefined, true);
+    expect(browser.scale).toBeGreaterThan(native.scale);
+    expect(browser.scale).toBeCloseTo(Math.min((832 - 8) / 1580, (360 - 8) / 730));
   });
 
-  it('clamps the anchor within a smaller actual viewport without changing the fit', () => {
-    const safe = { width: 700, height: 300, centerX: 25, centerY: 15 };
-    const fit = fitMobileViewport(safe.width, safe.height, envelope);
-    const offset = mobileCabinetOffset(screen, safe, fit, false, true);
-    const gutter = fit.scale * (MOBILE_EXIT.size + MOBILE_EXIT.gap + MOBILE_EXIT.edgeClearance);
-    expect(Math.abs(offset.x) + fit.renderedWidth / 2 + gutter).toBeLessThanOrEqual(safe.width / 2 + .00001);
-    expect(Math.abs(offset.y) + fit.renderedHeight / 2).toBeLessThanOrEqual(safe.height / 2);
-  });
-
-  it('does not alter non-phone-browser or fullscreen positioning', () => {
-    const safe = { ...screen, centerX: 0, centerY: 0 };
-    expect(mobileCabinetOffset(screen, safe, fitMobileViewport(956, 440), false, false))
-      .toEqual({ x: 0, y: 0 });
+  it('recovers from repeated transient viewport changes without a historical minimum', () => {
+    const envelope = mobileScreenEnvelope(956, 440, true);
+    const initial = fitMobileViewport(832, 360, envelope);
+    for (const [width, height] of [[100, 200], [832, 235], [440, 752], [832, 360]]) {
+      expect(fitMobileViewport(width, height, envelope).scale).toBeLessThanOrEqual(initial.scale);
+    }
+    expect(fitMobileViewport(832, 360, envelope)).toEqual(initial);
   });
 });
