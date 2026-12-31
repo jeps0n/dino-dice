@@ -132,7 +132,7 @@
 
 /* The pocket is independent of the playing surface's orientation and scale. */
 .mobile-cabinet .pocket-dialog {
-  transform: translate(-50%, -50%) scale(var(--pocket-scale));
+  transform: translate(-50%, -50%) scale(var(--dialog-scale));
   overflow: clip;
 }
 

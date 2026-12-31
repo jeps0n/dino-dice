@@ -1,5 +1,5 @@
-import { useEffect, useRef, useState } from 'react';
-import { initialState, transition, type Action, type Result } from '../game/state';
+import { useCallback, useEffect, useRef, useState } from 'react';
+import { initialState, resetTablePreferences, transition, type Action, type Result } from '../game/state';
 import { playerFeedback } from '../presentation/playerFeedback';
 import { validateRoll } from '../game/rules';
 import { rollDice, type DicePair } from '../game/dice';
@@ -12,7 +12,7 @@ import { WIN_TIMING } from '../presentation/winTiming';
 const ROLL_DURATION = 520;
 
 /** One accepted roll commits exactly once; presentation owns no accounting. */
-export function useGameSession() {
+export function useGameSession(oddsSuggestions = true) {
   const [result, setResult] = useState<Result>(() => ({ state: initialState(), message: '' }));
   const { state } = result;
   const [rolling, setRolling] = useState(false);
@@ -54,13 +54,22 @@ export function useGameSession() {
     return () => cancelAnimationFrame(frame);
   }, [presentation, reducedMotion]);
 
+  const resetPreferences = useCallback(() => {
+    setResult(previous => ({ ...previous, state: resetTablePreferences(previous.state) }));
+  }, []);
+
   function dispatch(action: Action) {
     if (busyRef.current || odds.pending) return;
     setResult(previous => transition(previous.state, action));
   }
 
   function startRoll(consumeOverride?: () => DicePair | null) {
-    if (busyRef.current || odds.pending || !validateRoll(state).valid) return;
+    if (busyRef.current || odds.pending) return;
+    const validation = validateRoll(state);
+    if (!validation.valid) {
+      setResult(previous => ({ ...previous, message: validation.message, tone: undefined }));
+      return;
+    }
     busyRef.current = true;
     setRolling(true);
     const dice = consumeOverride?.() ?? rollDice();
@@ -75,7 +84,7 @@ export function useGameSession() {
       setElapsed(reduced ? WIN_TIMING.countMs : 0);
       setPresentation(payment);
       setResult(next);
-      odds.enqueue(newOddsOffers(state, next.state));
+      odds.enqueue(newOddsOffers(state, next.state, oddsSuggestions));
       rollTimer.current = null;
       setRolling(false);
       if (!payment) busyRef.current = false;
@@ -90,6 +99,7 @@ export function useGameSession() {
     finishOdds: odds.finishOdds,
     feedback: playerFeedback(result, rolling),
     dispatch,
+    resetPreferences,
     rolling,
     busy,
     startRoll,

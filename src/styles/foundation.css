@@ -15,6 +15,8 @@
   --fossil-ivory: #fff0cc;
   --field-ivory: #d5d9ca;
   --dice-pip: #6b4932;
+  --dice-face: #F2EEE2;
+  --wager-token-gold: #c29c57;
   --structural-bronze: color-mix(in srgb, var(--dice-pip) 80%, var(--fossil-gold));
   --structural-border: 2px;
   --structural-gutter: 3px;
@@ -30,6 +32,12 @@
   --light-felt: #3b5947;
   --dark-felt: #303c35;
   --meter-width: 142px;
+  --readout-height: 28px;
+  --message-width: 500px;
+  --wager-chip-outline-width: 1px;
+  --label-control-gap: 5px;
+  --machine-header-height: 44px;
+  --chip-charcoal: #212528;
   --win-ground: #302b20;
   --validation-ink: #d98b86;
   --display-ground: #141d19;
@@ -112,8 +120,8 @@ button:focus-visible {
   --feature-heading-size: clamp(13px, calc(var(--unit-x) * 1.22), 19px);
   --section-heading-size: calc(var(--feature-heading-size) * .85);
   --table-number-size: clamp(16px, calc(var(--unit-y) * 2.35), 26px);
+  --payout-label-size: clamp(7px, calc(var(--unit-x) * .65), 10px);
   --engraved-dice-gap: 5px;
-  --engraved-label-gap: 5px;
   --engraved-die-size: clamp(12px, min(calc(var(--unit-y) * 1.9), calc(var(--unit-x) * 1.45)), 19px);
   --engraved-pair-width: calc(2 * var(--engraved-die-size) + var(--engraved-dice-gap));
   --travel-label-size: clamp(7px, calc(var(--unit-x) * .65), 10px);

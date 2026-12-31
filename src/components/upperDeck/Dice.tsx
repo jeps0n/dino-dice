@@ -33,7 +33,7 @@ function BoneDie({ face, variant }: { face: DieFace; variant: 0 | 1 }) {
   const carving = CARVINGS[variant];
   return (
     <svg className={`bone-die bone-die-${variant}`} viewBox="0 0 110 110" aria-hidden="true">
-      <path d={carving.edge} fill="#F2EEE2" stroke="#A89A80" strokeWidth="2.5" strokeLinejoin="round" />
+      <path d={carving.edge} fill="var(--dice-face)" stroke="#A89A80" strokeWidth="2.5" strokeLinejoin="round" />
       <path d={carving.scratches} fill="none" stroke="#C5B79D" strokeWidth="1.8" strokeLinecap="round" />
       {PIPS[face].map(pip => (
         <path

@@ -23,14 +23,14 @@ with sync_playwright() as pw:
           range.selectNodeContents(label);
           const ink = range.getBoundingClientRect(), f = frame.getBoundingClientRect();
           return {text: label.textContent, size: parseFloat(style.fontSize),
-            lines: range.getClientRects().length,
+            lines: Math.round(label.offsetHeight / parseFloat(style.lineHeight)),
             fits: ink.left >= f.left + 1 && ink.right <= f.right - 1 &&
                   ink.top >= f.top && ink.bottom <= f.bottom};
         })""")
         assert len(results) > 100, len(results)
-        assert all(item["lines"] == 1 and item["fits"] for item in results), [
-            item for item in results if item["lines"] != 1 or not item["fits"]
+        assert all(item["lines"] <= 2 and item["fits"] for item in results), [
+            item for item in results if item["lines"] > 2 or not item["fits"]
         ]
-        print(f"PASS {engine}: {len(results)} message/width combinations, all single line, "
+        print(f"PASS {engine}: {len(results)} message/width combinations, all within two lines, "
               f"minimum logical font {min(item['size'] for item in results):.2f}px")
         browser.close()

@@ -1,3 +1,5 @@
+import { WagerChipFace } from './WagerChipFace';
+
 interface Props {
   amount: number;
   working: boolean | null;
@@ -29,6 +31,7 @@ export function WagerToken({ amount, working, locked, minimum }: Props) {
       aria-hidden="true"
       data-digits={String(amount).length}
     >
+      <WagerChipFace />
       {working === false && <span className="token-badge token-off">OFF</span>}
       <span className="token-value">{amount}</span>
       {minimum && <span className="token-badge token-minimum">MIN {minimum}</span>}

@@ -60,5 +60,5 @@ export function clearWagers(state: GameState): { wagers: Wagers; refund: number;
     return { wagers, refund, message: '' };
   }
   const result = removeAllUnlocked(state);
-  return { ...result, message: wagerTotal(result.wagers) > 0 ? 'Locked bets cannot be removed until they resolve.' : '' };
+  return { ...result, message: wagerTotal(result.wagers) > 0 ? action.kind === 'none' ? 'Locked bets remain on the table until resolved.' : 'Locked bets remain on the table.' : '' };
 }

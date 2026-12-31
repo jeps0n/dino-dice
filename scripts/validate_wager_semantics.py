@@ -97,7 +97,7 @@ if __name__ == "__main__":
         total(page,2,False)
         assert page.locator('[data-bet="come-9-odds"] .token-off').count() == 1
         assert page.locator(".last-bet strong").inner_text() == "5.00"
-        assert page.locator(".win-display").inner_text() == "Place at least 3 tokens in working bets to roll."
+        assert page.locator(".win-display").inner_text() == "Rolling requires at least 3 tokens in working bets."
         clear(page,"All")
         total(page,1,True)
         assert page.locator('[data-bet="come-9"] .token-lock').count() == 1

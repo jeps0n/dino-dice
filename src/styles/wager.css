@@ -105,11 +105,13 @@
 
 .number-column .bet-zone {
   place-items: start;
-  padding: 2px 0 0 4px;
+  --number-label-inset-inline: 4px;
+  --number-label-inset-block: 2px;
+  padding: var(--number-label-inset-block) var(--number-label-inset-inline);
   text-align: left;
 }
 
-.place-buy .number-bet {
+.number-column .number-bet {
   letter-spacing: .45px;
 }
 

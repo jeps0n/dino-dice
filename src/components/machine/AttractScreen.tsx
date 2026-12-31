@@ -6,7 +6,7 @@ export function AttractScreen() {
       <div className="attract-content">
         <DinoEgg />
         <h2>ADD TOKENS TO PLAY</h2>
-        <p>Open My Pocket to begin</p>
+        <p>Select My Pocket to get started.</p>
       </div>
     </div>
   );

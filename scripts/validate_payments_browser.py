@@ -1,7 +1,7 @@
 """Live Chromium checks of minimums, animation, geometry and exhaustion."""
 import os
 from playwright.sync_api import sync_playwright
-from validate_browser import VIEWPORTS, GEOMETRY, fund, click, fit, dismiss_odds
+from validate_browser import VIEWPORTS, GEOMETRY, TOKEN_FACE_GEOMETRY, fund, click, fit, dismiss_odds
 
 URL = os.environ.get("DINO_DICE_DEV_URL", "http://localhost:5173/")
 
@@ -74,6 +74,9 @@ if __name__ == "__main__":
         page.locator(".roll").click()
         page.locator(".payment-layer").wait_for()
         assert page.locator(".payment-chip").count() == 5
+        assert page.locator(".payment-stake .wager-chip-face").count() > 0
+        assert page.locator(".payment-chip:not(.payment-stake) .profit-chip-face").count() > 0
+        assert not page.evaluate(TOKEN_FACE_GEOMETRY), page.evaluate(TOKEN_FACE_GEOMETRY)
         assert page.locator(".roll").is_disabled()
         assert page.locator(".pocket-access").is_disabled()
         page.wait_for_timeout(900)
@@ -81,6 +84,9 @@ if __name__ == "__main__":
         assert page.locator(".win-display").evaluate("e=>e.getBoundingClientRect().height > e.offsetHeight * 1.7")
         assert page.locator(".win-display").evaluate("e=>e.getBoundingClientRect().right < document.querySelector('.game-tokens').getBoundingClientRect().left")
         assert page.locator(".payment-chip").count() == 5
+        assert page.locator(".payment-stake .wager-chip-face").count() > 0
+        assert page.locator(".payment-chip:not(.payment-stake) .profit-chip-face").count() > 0
+        assert not page.evaluate(TOKEN_FACE_GEOMETRY), page.evaluate(TOKEN_FACE_GEOMETRY)
         page.wait_for_function("document.querySelector('.win-display').textContent === ''")
         assert geometry(page) == before
         assert page.locator(".last-win strong").inner_text() == "5.85"
@@ -90,7 +96,7 @@ if __name__ == "__main__":
         assert not errors, errors
         print("PASS synchronized physical payout, count-up and fixed geometry", flush=True)
         # Test the active-session grace period with a locked Pass stake and no
-        # spendable balance, then pause and resume via Pocket.
+        # spendable balance, then let the countdown finish with Pocket open.
         page = browser.new_page(viewport={"width": 1440, "height": 900}, reduced_motion="reduce")
         page.clock.install()
         page.goto(URL)
@@ -111,18 +117,15 @@ if __name__ == "__main__":
         page.wait_for_function("document.querySelector('.roll-announcement').textContent === 'OUT'")
         assert not page.locator(".attract-screen").count()
         page.clock.fast_forward(21000)
-        page.wait_for_function("document.querySelector('.win-display').textContent.includes('Table session will close')")
+        page.wait_for_function("document.querySelector('.win-display').textContent.includes('Table session closes')")
         pocket = page.get_by_role("button", name="My Pocket", exact=True)
         pocket.click()
         page.locator(".pocket-dialog[open]").wait_for()
         page.wait_for_timeout(100)
         page.clock.fast_forward(20000)
-        assert not page.locator(".attract-screen").count()
-        page.get_by_role("button", name="Close pocket").click()
-        page.locator(".pocket-dialog[open]").wait_for(state="hidden")
-        page.wait_for_timeout(100)
-        page.clock.fast_forward(10000)
         page.locator(".attract-screen").wait_for()
+        assert page.locator(".pocket-dialog[open]").count() == 1
+        page.get_by_role("button", name="Close pocket").click()
         assert page.locator(".roll-announcement").inner_text() == "OUT"
-        print("PASS exhausted session grace, locked-only roll and pocket pause", flush=True)
+        print("PASS exhausted session grace, locked-only roll and closure with pocket open", flush=True)
         browser.close()

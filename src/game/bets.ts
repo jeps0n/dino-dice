@@ -22,7 +22,6 @@ export const HARDWAY_IDS = ['hard-4', 'hard-6', 'hard-8', 'hard-10'] as const;
 export const ONE_ROLL_IDS = ['horn', 'horn-2', 'horn-3', 'horn-11', 'horn-12',
   'c-and-e', 'any-craps', 'any-seven'] as const;
 export type OneRollId = typeof ONE_ROLL_IDS[number];
-export type HardwayId = typeof HARDWAY_IDS[number];
 export const PROP_IDS = [...HARDWAY_IDS, ...ONE_ROLL_IDS, 'big-6', 'big-8'] as const;
 export type PropositionId = typeof PROP_IDS[number];
 export type BetId = NumberBetId | LineBetId | TravelBetId | OddsBetId | BonusBetId | PropositionId | HopId;

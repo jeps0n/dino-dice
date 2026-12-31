@@ -35,15 +35,15 @@ describe('Developer dice selection', () => {
     expect(Array.from({length: DEV_ROLL_TIMING.steps},(_,i) => confirmationLabel(operation,'registering',i)))
       .toEqual([verb+'ING',verb+'ING.',verb+'ING..',verb+'ING...']);
     expect(confirmationLabel(operation,'confirmed')).toBe(verb+'ED');
-    expect(DEV_ROLL_TIMING.stepMs).toBe(200);
+    expect(DEV_ROLL_TIMING.stepMs).toBe(100);
     expect(DEV_ROLL_TIMING.prePulseMs).toBe(200);
-    expect(DEV_ROLL_TIMING.growMs).toBe(250);
-    expect(DEV_ROLL_TIMING.settleMs).toBe(350);
+    expect(DEV_ROLL_TIMING.growMs).toBe(200);
+    expect(DEV_ROLL_TIMING.settleMs).toBe(300);
     expect(DEV_ROLL_TIMING.holdMs).toBe(400);
   });
 
-  it('holds the confirmation until the configured 2000ms deadline', () => {
-    expect(DEV_ROLL_TIMING.registerMs).toBe(800);
-    expect(DEV_ROLL_TIMING.registerMs + DEV_ROLL_TIMING.confirmationMs).toBe(2000);
+  it('holds the confirmation until the configured 1500ms deadline', () => {
+    expect(DEV_ROLL_TIMING.registerMs).toBe(400);
+    expect(DEV_ROLL_TIMING.registerMs + DEV_ROLL_TIMING.confirmationMs).toBe(1500);
   });
 });

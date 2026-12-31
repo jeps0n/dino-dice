@@ -42,7 +42,7 @@ export const HOUSE_RULES = {
     advance: 4,
     animationMs: 300,
     gapPx: 3,
-    blueComeOut: [2, 3, 7, 11],
+    blueComeOut: [2, 3, 7, 11, 12],
     sevenOut: 7,
   },
   payoutDecimals: 2,

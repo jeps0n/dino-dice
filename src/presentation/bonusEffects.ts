@@ -1,6 +1,7 @@
 import { BONUS_GROUPS } from '../game/settlement/bonus';
 import type { BonusBetId } from '../game/bets';
 import type { GameState } from '../game/state';
+import { isRollRecord } from '../game/history';
 
 export interface BonusEffects {
   collected: number[];
@@ -14,7 +15,7 @@ export const emptyBonusEffects = (): BonusEffects => ({
 
 /** Derive visual events from actual settlement, not a second paytable. */
 export function bonusEffects(before: GameState, after: GameState): BonusEffects {
-  if (before.history === after.history || !after.history[0] || after.history[0].total === 7) {
+  if (before.history === after.history || !isRollRecord(after.history[0]) || after.history[0].total === 7) {
     return emptyBonusEffects();
   }
 

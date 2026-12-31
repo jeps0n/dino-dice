@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { initialState, transition, type GameState, type Action } from '../../src/game/state';
-import { appendRoll, rollTone, rollAnnouncement, type RollRecord } from '../../src/game/history';
+import { rollTone, rollAnnouncement, type RollRecord } from '../../src/game/history';
 import { validateStagedTokens, stagedTotal, pocketableTotal } from '../../src/game/pocket';
 import { isLocked, isRemovable, clearableLastBet } from '../../src/game/wagerRemoval';
 import { eligibilityError } from '../../src/game/rules';
@@ -81,12 +81,12 @@ describe('Independent lock and clearing behavior', () => {
 });
 
 describe('Objective roll history and table announcements', () => {
-  it.each([2, 3, 7, 11])('colors come-out %i blue with phase-appropriate announcement', total => {
+  it.each([2, 3, 7, 11, 12])('colors come-out %i blue with phase-appropriate announcement', total => {
     const record: RollRecord = { total, pointBefore: null };
     expect(rollTone(record)).toBe('blue');
     expect(rollAnnouncement(record)).toBe(total === 7 || total === 11 ? 'WINNER' : 'CRAPS');
   });
-  it.each([4, 5, 6, 8, 9, 10, 12])('colors come-out %i neutral', total => {
+  it.each([4, 5, 6, 8, 9, 10])('colors come-out %i neutral', total => {
     expect(rollTone({ total, pointBefore: null })).toBe('neutral');
     expect(rollAnnouncement({ total, pointBefore: null })).toBe(total === 12 ? 'CRAPS' : null);
   });

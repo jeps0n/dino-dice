@@ -11,16 +11,16 @@
 }
 
 .one-roll-grid {
+  --prop-strip-min: calc(var(--token-size) + 4.25px);
   grid-template-rows:
-    minmax(calc(var(--token-size) + 4px), .7fr)
+    minmax(var(--prop-strip-min), .7fr)
     minmax(0, 3.2fr)
-    minmax(calc(var(--token-size) + 4px), .7fr)
-    minmax(calc(var(--token-size) + 4px), .7fr);
+    repeat(2, minmax(var(--prop-strip-min), .7fr));
 }
 
 .payout-label {
   color: var(--fossil-gold);
-  font-size: clamp(7px, calc(var(--unit-x) * .65), 10px);
+  font-size: var(--payout-label-size);
   font-weight: 500;
   letter-spacing: .15px;
   line-height: 1.1;
@@ -69,8 +69,10 @@
    clip-path clips hit testing as well as paint, unlike a covering overlay. */
 .horn-grid {
   position: relative;
-  --horn-width: calc(var(--token-size) + 24px);
-  --horn-height: calc(var(--token-size) + 24px);
+  --horn-growth: clamp(.5px, calc((var(--unit-y) - 7.3px) * 2 + .5px), 7px);
+  --horn-size: calc(var(--token-size) + 24px + var(--horn-growth));
+  --horn-width: var(--horn-size);
+  --horn-height: var(--horn-size);
   --notch-width: calc(var(--horn-width) / 2);
   --notch-height: calc(var(--horn-height) / 2);
 }
@@ -169,7 +171,12 @@
 .specialty-panel { container-type: size; }
 
 .classic-specialty {
-  grid-template-rows: minmax(0,1fr) minmax(0,1.85fr);
+  /* Content defines sufficient Hardway height. Reserve the balance for
+     propositions, where the three strips and four Horn corners need it. */
+  --hardway-height: max(44px, calc(var(--engraved-die-size) + var(--secondary-label-size) * 1.1 + var(--payout-label-size) * 1.1 + 6px));
+  --hardways-min: calc(2 * var(--hardway-height) + 2 * var(--frame-inset) + var(--section-heading-size) * 1.1 + 2 * var(--subgrid-gap));
+  --hardways-height: max(var(--hardways-min), calc((100cqh - var(--grid-gap)) / 3.2));
+  grid-template-rows: var(--hardways-height) minmax(0,1fr);
   gap: var(--grid-gap);
 }
 
@@ -199,7 +206,7 @@
 /* The split seven identities share one optically centered group. */
 .hop-sevens .prop-cell {
   container-type: inline-size;
-  --hop-payout-height: calc(clamp(7px, calc(var(--unit-x) * .65), 10px) * 1.1);
+  --hop-payout-height: calc(var(--payout-label-size) * 1.1);
   --token-y: calc(50% - (var(--hop-payout-height) + 2px) / 2);
 }
 

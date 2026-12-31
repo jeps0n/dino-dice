@@ -16,7 +16,7 @@
 
 .history-track {
   display: grid;
-  grid-template-columns: 16px minmax(0,1fr) 16px;
+  grid-template-columns: 24px minmax(0,1fr) 24px;
   gap: 4px;
   align-items: center;
 }
@@ -66,7 +66,17 @@
   border-color: #78564e;
 }
 
+.history-card.reset {
+  background: var(--purple-detail);
+  color: var(--purple-lavender);
+  border-color: var(--secondary-button-edge);
+  text-align: center;
+  font-size: clamp(6px, calc(var(--unit-x) * .65), 10px);
+  line-height: 1.1;
+}
+
 .history-chevron {
+  height: 32px;
   background: transparent;
   border: 0;
   color: #a4b3a6;
@@ -91,7 +101,7 @@
 
 .history-position {
   --thumb-width: max(26px, var(--thumb-share));
-  height: 12px;
+  height: 16px;
   background: #34443a;
   position: relative;
   border-radius: 6px;

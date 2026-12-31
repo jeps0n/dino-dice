@@ -62,7 +62,7 @@ describe('Placement and clearing', () => {
   });
   it('enforces the configured odds cap', () => {
     const state = { ...funded(), credits: 101, wagers: { pass: 1, 'pass-odds': 200 }, point: 6 as const };
-    expect(transition(state, { type: 'place', id: 'pass-odds' }).message).toBe('Maximum odds reached.');
+    expect(transition(state, { type: 'place', id: 'pass-odds' }).message).toBe('The maximum Pass Line Odds bet is 200 tokens.');
   });
   it('does not alter the point when working bets are toggled', () => {
     const state = apply(funded(), { type: 'selectChip', amount: 5 }, { type: 'place', id: 'field' }, { type: 'roll', dice: [5, 5] }, { type: 'toggleWorking' });

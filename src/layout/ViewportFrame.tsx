@@ -1,5 +1,5 @@
 import { useLayoutEffect, useRef, useState, type CSSProperties, type ReactNode } from 'react';
-import { fitViewport, fitMobileViewport, MOBILE_EXIT, landscapeDimensions, commonMobileEnvelope } from './viewport';
+import { fitViewport, fitMobileViewport, MOBILE_EXIT, OUTER_HEADER, landscapeDimensions, commonMobileEnvelope } from './viewport';
 
 function currentViewport() {
   return typeof window === 'undefined' ? fitViewport(1440, 900) :
@@ -14,7 +14,6 @@ export function ViewportFrame({ children, overlays, embedded = false }: { childr
     const viewport = typeof document === 'undefined' ? { clientWidth: 1440, clientHeight: 900 } : document.documentElement;
     return fitMobileViewport(viewport.clientWidth, viewport.clientHeight);
   });
-  const [pocketScale, setPocketScale] = useState(fit.modalScale);
   const environment = useRef<HTMLDivElement>(null);
   useLayoutEffect(() => {
     const element = environment.current;
@@ -49,7 +48,6 @@ export function ViewportFrame({ children, overlays, embedded = false }: { childr
       const envelope = commonMobileEnvelope([...measured.values()]);
       const next = fitMobileViewport(width, height, envelope, fullscreen);
       setFit(next);
-      setPocketScale(fitViewport(width, height).modalScale);
     };
     const schedule = () => {
       cancelAnimationFrame(frame);
@@ -84,11 +82,12 @@ export function ViewportFrame({ children, overlays, embedded = false }: { childr
     '--fit-width': `${fit.renderedWidth}px`,
     '--fit-height': `${fit.renderedHeight}px`,
     '--fit-scale': fit.scale,
+    '--secondary-control-height': `${OUTER_HEADER.height}px`,
+    '--outer-header-gap': `${OUTER_HEADER.total - OUTER_HEADER.height}px`,
     '--unit-x': `${fit.logicalWidth / 100}px`,
     '--unit-y': `${fit.logicalHeight / 100}px`,
     '--dialog-scale': fit.modalScale,
     ...(embedded ? {
-      '--pocket-scale': pocketScale,
       '--exit-size': `${MOBILE_EXIT.size}px`,
       '--exit-gap': `${MOBILE_EXIT.gap}px`,
       '--exit-rise': `${MOBILE_EXIT.rise}px`,

@@ -13,7 +13,7 @@ describe('Shared numeric readouts', () => {
     expect(meter).toContain(amount.toFixed(2));
     expect(meter).toContain('readout-ink');
     if (amount > 0) {
-      const win = renderToStaticMarkup(<WinDisplay rolling={false} sequence={1} amount={amount} />);
+      const win = renderToStaticMarkup(<WinDisplay rolling={false} amount={amount} />);
       expect(win).toContain(`Win ${amount.toFixed(2)}`);
       expect(win).toContain('readout-ink');
     }

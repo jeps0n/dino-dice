@@ -27,7 +27,7 @@ export function collectionTiming(presentation: RollPresentation) {
 /** Only the presentation is interpolated; the authoritative balance is posted
  * once, before any animation. The last frame is always the finalized balance. */
 export function displayedBalance(presentation: RollPresentation, elapsed: number): number {
-  const { start, end } = collectionTiming(presentation);
+  const { end } = collectionTiming(presentation);
   const fraction = easeOut(progress(elapsed - end, presentation.duration - end));
   return Math.round((presentation.startingBalance
     + (presentation.finalBalance - presentation.startingBalance) * fraction) * 100) / 100;

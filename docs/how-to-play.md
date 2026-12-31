@@ -23,7 +23,7 @@ On mobile, the table opens directly when native fullscreen is unavailable. Where
 
 Fullscreen is requested where supported. On iPhone, Safari may retain its browser controls. For an optional app-like view on iOS 26, use Safari’s Share menu, **Add to Home Screen**, then **Open as Web App**. No installation is required to play in the browser.
 
-When both Game Tokens and committed wagers reach zero, the table stays open for 30 seconds after play, with a final 10-second warning. Open My Pocket to pause the countdown or add tokens to continue.
+When both Game Tokens and committed wagers reach zero, the table stays open for 30 seconds after play, with a final 10-second warning. Adding Game Tokens before the countdown ends keeps the session open. My Pocket can remain open while the table returns to its welcome screen.
 
 All tokens are fictional. There is no real-money play.
 
@@ -164,7 +164,7 @@ Opposing line or Come entry bets cannot coexist. Place and Buy may coexist on a 
 | Pocket All Game Tokens | Returns available Game Tokens and all removable stakes to My Pocket. Locked wagers remain. |
 | RESET POINT | Resets an established point only when no wagers remain and no roll or settlement is underway. |
 
-New placement restores CLEAR LAST BET. Removing a parent contract refunds its attached odds. Clearing or pocketing never resets the point.
+New placement restores CLEAR LAST BET. Removing a parent contract refunds its attached odds. Clearing or pocketing never resets the point. A deliberate reset adds a RESET POINT card to roll history; it is not a dice roll. Come-out 2, 3, 7, 11 and 12 are blue; a made point is blue, seven-out is red, and other rolls are neutral.
 
 ## Wins and payouts
 
@@ -199,7 +199,7 @@ Committed stakes still form part of your total tokens.
 
 ## Wager limits
 
-Tap the **?** above Don't Come to show or hide limits. The header key identifies MIN BET (red), MAX BET (green), and MAX WIN (gold; stake plus net profit). TABLE MAX appears in the control bar. Switch specialty tabs to inspect their limits; the readouts remain visible throughout wagering and dismiss when a valid roll begins. Actual returns follow KEEP/GIVE rules. Line odds show a limit once a point is established.
+Tap the **?** above Don't Come to show or hide limits. The header key identifies MIN BET (red), MAX BET (green), and MAX WIN (gold; net profit plus stake only when the winning stake is returned). TABLE MAX appears in the control bar. Switch specialty tabs to inspect their limits; the readouts remain visible throughout wagering and dismiss when a valid roll begins. Actual returns follow KEEP/GIVE rules. Line odds show a limit once a point is established.
 
 | Wager | Maximum stake |
 | --- | ---: |

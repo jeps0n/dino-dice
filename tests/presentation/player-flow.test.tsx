@@ -19,7 +19,7 @@ describe('Player guidance', () => {
   it('derives and clears minimum guidance from actual working wagers', () => {
     const funded = transition(start, { type: 'insert', amount: 5 }).state;
     const first = transition(funded, { type: 'place', id: 'pass' });
-    expect(playerFeedback(first, false)).toEqual({text: 'Place at least 3 tokens in working bets to roll.', tone: 'warning'});
+    expect(playerFeedback(first, false)).toEqual({text: 'Rolling requires at least 3 tokens in working bets.', tone: 'warning'});
     const second = transition(first.state, { type: 'place', id: 'pass' });
     const third = transition(second.state, { type: 'place', id: 'pass' });
     expect(playerFeedback(third, false).text).toBe('');

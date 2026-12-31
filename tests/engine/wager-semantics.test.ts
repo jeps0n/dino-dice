@@ -101,7 +101,7 @@ describe('Working-only roll exception', () => {
     expect(validateRoll(off)).toMatchObject({ workingTotal: 0, lockedOnly: false, valid: false });
     expect(transition(off, { type: 'roll', dice: [3, 3] }).state).toBe(off);
     const partial = funded({ point: 6, wagers: { pass: 1, horn: 2, 'buy-4': 3 }, workingOverride: false });
-    expect(validateRoll(partial).message).toContain('Horn requires at least 4');
+    expect(validateRoll(partial).message).toContain('The minimum Horn bet is 4');
     expect(validateRoll(partial).valid).toBe(false);
   });
 

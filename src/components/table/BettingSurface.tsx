@@ -1,7 +1,7 @@
 import { type BetId } from '../../game/bets';
 import type { GameState } from '../../game/state';
 import { BetZone } from './BetZone';
-import { SpecialtyRail } from './SpecialtyRail';
+import { SpecialtyRail, type SpecialtyTab } from './SpecialtyRail';
 import { FieldNumbers } from './FieldNumbers';
 import { NumberBoard } from './NumberBoard';
 import { LineWagers } from './LineWagers';
@@ -12,16 +12,18 @@ interface Props {
   onPlace: (id: BetId) => void;
   rolling: boolean;
   onResetPoint: () => void;
+  specialtyTab?: SpecialtyTab;
+  onSpecialtyTabChange?: (tab: SpecialtyTab) => void;
   showLimits?: boolean;
   onToggleLimits?: () => void;
 }
 
-export function BettingSurface({ state, onPlace, rolling, onResetPoint, showLimits = false, onToggleLimits }: Props) {
+export function BettingSurface({ state, onPlace, rolling, onResetPoint, specialtyTab = 'classic', onSpecialtyTabChange, showLimits = false, onToggleLimits }: Props) {
   const table = useEqualComeArea();
   const zone = { state, onPlace, locked: rolling, showLimits };
   return (
     <main className="surface" aria-label="Betting surface">
-      <SpecialtyRail {...zone} />
+      <SpecialtyRail {...zone} activeTab={specialtyTab} onTabChange={onSpecialtyTabChange} />
       <section ref={table} className="table-main" aria-label="Standard craps wagers">
         <NumberBoard {...zone} onResetPoint={onResetPoint} onToggleLimits={onToggleLimits} />
         <div className="collection-frame single-wager-frame come-frame">

@@ -96,7 +96,7 @@ with sync_playwright() as pw:
     page.get_by_role("button", name="Pocket All Game Tokens", exact=True).click()
     page.get_by_role("button", name="Close pocket").click()
     assert not attract.is_visible()
-    page.wait_for_function("document.querySelector('.win-display').textContent.includes('Table session will close')", timeout=25000)
+    page.wait_for_function("document.querySelector('.win-display').textContent.includes('Table session closes')", timeout=25000)
     attract.wait_for(timeout=12000)
     assert metrics.all_inner_texts() == ["3.00", "3.00"]
     assert geometry() == before

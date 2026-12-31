@@ -48,17 +48,16 @@ export function OddsDialog({ offer, choices, onFinish, active = true }: Props) {
     };
   }, [offer, active]);
 
-  const dark = offer.id.startsWith('dont-');
   const name = wagerLabel(offer.id).replace(/ Odds$/, '');
   return (
     <dialog ref={ref} className="odds-dialog" aria-labelledby="odds-title"
       onCancel={event => { event.preventDefault(); complete(); }}>
-      <h2 id="odds-title">{dark ? 'Lay' : 'Take'} odds on {name}?</h2>
+      <h2 id="odds-title">{name} Odds</h2>
       <div className="odds-options">
         {choices.map(choice => (
           <div className="odds-option" key={choice.multiplier}>
             <button type="button" className="odds-choice" disabled={!!choice.error}
-              title={choice.error ?? undefined}
+              aria-description={choice.error ?? undefined}
               aria-label={`${choice.multiplier} times odds, ${choice.amount} tokens`}
               onClick={() => complete(choice.multiplier)}>
               {choice.multiplier}×
@@ -73,6 +72,13 @@ export function OddsDialog({ offer, choices, onFinish, active = true }: Props) {
           <span aria-hidden="true">&nbsp;</span>
         </div>
       </div>
+      {choices.some(choice => choice.error) && (
+        <div className="odds-restrictions">
+          {Array.from(new Set(choices.flatMap(choice => choice.error ? [choice.error] : []))).map(error => (
+            <p key={error}>{choices.filter(choice => choice.error === error).map(choice => `${choice.multiplier}×`).join(', ')}: {error}</p>
+          ))}
+        </div>
+      )}
     </dialog>
   );
 }

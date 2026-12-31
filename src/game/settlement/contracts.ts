@@ -1,5 +1,5 @@
 import { travelMessage } from '../statusMessages';
-import { isOddsBet, isTravelBet, travelBet, travelOdds, type BetId, type Wagers } from '../bets';
+import { isOddsBet, isTravelBet, travelBet, type BetId, type Wagers } from '../bets';
 import { HOUSE_RULES, POINTS, type Point } from '../gameConfig';
 import { lineOutcome, settleFlatLines, type LineId, type LineOutcome } from './lines';
 import type { GameState } from '../state';

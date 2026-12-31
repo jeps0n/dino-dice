@@ -5,10 +5,23 @@ import { animatedWinningAmount, WIN_TIMING, winningScale, progress } from '../..
 import type { PlayerFeedback } from '../../presentation/playerFeedback';
 import { CenteredReadout } from './CenteredReadout';
 
+/** Explicit interface references use optical caps; only puck references are italic. */
+function TableMessage({ text }: { text: string }) {
+  return (
+    <span className="table-message readout-ink">
+      {text.split(/(\(PUCK (?:ON|OFF)\)|\bCOME\b|\bDON’T COME\b|\bDON'T COME\b|come-out|point is established|established point)/g).map((part, index) => (
+        part.startsWith('(PUCK ') ? <span key={index} className="message-interface message-puck">{part}</span>
+          : /^(COME|DON[’']T COME)$/.test(part) ? <span key={index} className="message-interface">{part}</span>
+          : /^(come-out|point is established|established point)$/.test(part) ? <strong key={index} className="message-term">{part}</strong>
+          : part
+      ))}
+    </span>
+  );
+}
+
 interface Props {
   amount: number;
   feedback?: PlayerFeedback;
-  sequence: number;
   rolling: boolean;
   elapsed?: number | null;
 }
@@ -56,7 +69,7 @@ export function WinDisplay({ amount, rolling, elapsed, feedback }: Props) {
       data-message={message ? true : undefined}
       style={animated ? { transform: `scale(${scale})`, maxWidth: maximumWidth === null ? undefined : maximumWidth / scale, '--win-ink-opacity': opacity, '--win-warmth': `${warmth * 100}%` } as CSSProperties : { '--win-warmth': `${warmth * 100}%` } as CSSProperties}
       role="status" aria-live="polite" aria-label={active ? "Winning return" : "Table message"}>
-      {active ? <CenteredReadout text={formatWinningMessage(value)} /> : message && <CenteredReadout text={message} className="table-message" />}
+      {active ? <CenteredReadout text={formatWinningMessage(value)} /> : message && <TableMessage text={message} />}
     </div>
   );
 }

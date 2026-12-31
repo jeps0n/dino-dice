@@ -87,7 +87,7 @@ describe('Minimum three working tokens', () => {
     expect(markup).toContain('1.00');
     expect(markup).not.toContain('3.00');
     expect(markup).not.toContain('<small');
-    expect(markup).toContain('Place at least 3 tokens in working bets to roll.');
-    expect(markup).toMatch(/class="primary-button roll [^"]*"[^>]*disabled=""/);
+    expect(markup).toContain('Rolling requires at least 3 tokens in working bets.');
+    expect(markup).toMatch(/class="primary-button roll [^"]*"[^>]*aria-disabled="true"/);
   });
 });

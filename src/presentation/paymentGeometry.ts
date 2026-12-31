@@ -1,5 +1,5 @@
 import { cabinetBounds } from '../layout/cabinetCoordinates';
-import type { BetId } from '../game/bets';
+import { isBonusBet, type BetId } from '../game/bets';
 
 export interface Position { x: number; y: number }
 export interface PaymentAnchor {
@@ -70,7 +70,10 @@ export function capturePaymentGeometry(ids: readonly BetId[]): PaymentGeometry |
       const group = hidden.filter(candidate => tabFor(candidate) === tabFor(id));
       stake.x = rect.left + rect.width * (group.indexOf(id) + 1) / (group.length + 1);
     }
-    anchors[id] = { stake, profit: adjacentPayment(rect, stake, diameter) };
+    // The bonus disc is only the stake target; its bone row provides the
+    // adjacent payout space without moving the wager or touching the labels.
+    const payoutArea = isBonusBet(id) ? bounds(zone?.closest('.bonus-bone-wrap')) ?? rect : rect;
+    anchors[id] = { stake, profit: adjacentPayment(payoutArea, stake, diameter) };
   }
   return { source: center(source), meter: center(meter), diameter, anchors, frame };
 }

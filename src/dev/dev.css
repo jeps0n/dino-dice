@@ -200,12 +200,12 @@
 
 @keyframes dev-value-confirm {
   0%, 100% { transform: scale(1); color: inherit; }
-  41.6667% { transform: scale(1.12); color: var(--display-gold); }
+  40% { transform: scale(1.12); color: var(--display-gold); }
 }
 
 @keyframes dev-panel-confirm {
   0%, 100% { background-color: #26363b; }
-  41.6667% { background-color: var(--purple-detail); }
+  40% { background-color: var(--purple-detail); }
 }
 
 @media (prefers-reduced-motion: reduce) {

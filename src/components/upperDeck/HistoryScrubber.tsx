@@ -1,13 +1,13 @@
 import { cabinetBounds, cabinetPointerX } from '../../layout/cabinetCoordinates';
 import { useLayoutEffect, useRef, useState, type CSSProperties, type KeyboardEvent, type PointerEvent } from 'react';
 import { HOUSE_RULES } from '../../game/gameConfig';
-import type { RollRecord } from '../../game/history';
+import type { HistoryRecord } from '../../game/history';
 import { historyOffsetFromPointer, historyThumbFraction } from '../../layout/historyScrubbing';
 
 const { visible, advance } = HOUSE_RULES.history;
 
 interface Props {
-  history: readonly RollRecord[];
+  history: readonly HistoryRecord[];
   index: number;
   max: number;
   onChange: (index: number) => void;
@@ -90,7 +90,7 @@ export function HistoryScrubber({ history, index, max, onChange }: Props) {
       aria-valuemin={0}
       aria-valuemax={max}
       aria-valuenow={index}
-      aria-valuetext={history.length ? `Rolls ${index + 1}–${Math.min(index + visible, history.length)} of ${history.length}` : 'No rolls'}
+      aria-valuetext={history.length ? `Entries ${index + 1}–${Math.min(index + visible, history.length)} of ${history.length}` : 'No history'}
       style={style}
       onPointerDown={start}
       onPointerMove={move}

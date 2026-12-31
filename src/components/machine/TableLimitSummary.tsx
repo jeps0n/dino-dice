@@ -29,7 +29,8 @@ export function TableLimitSummary() {
       const x = leading.left - left >= required
         ? (left + leading.left) / 2
         : (trailing.right + right) / 2;
-      const y = (leading.top + leading.bottom) / 2;
+      const metric = cabinetBounds(lastWin);
+      const y = (metric.top + metric.bottom) / 2;
       label.style.left = `${(x - bounds.left) / scale - deck.clientLeft}px`;
       label.style.top = `${(y - bounds.top) / scale - deck.clientTop}px`;
     }

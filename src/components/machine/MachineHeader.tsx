@@ -3,12 +3,15 @@ import type { PlayerFeedback } from '../../presentation/playerFeedback';
 import { DinoEgg } from './DinoEgg';
 import { WinDisplay } from './WinDisplay';
 import { WagerLimitLegend } from '../table/WagerLimitLegend';
+import { PreferenceToggle } from './PreferenceToggle';
 import { TokenMeter } from './TokenMeter';
 import { pocketableTotal } from '../../game/pocket';
 import type { GameState } from '../../game/state';
 
 interface Props {
   state: GameState;
+  oddsSuggestions?: boolean;
+  onToggleOddsSuggestions?: () => void;
   rolling: boolean;
   busy?: boolean;
   gameTokens?: number;
@@ -19,7 +22,7 @@ interface Props {
   onPocketAll: () => void;
 }
 
-export function MachineHeader({ state, rolling, busy = rolling, gameTokens = state.credits, winElapsed, showWin = true, showLimits = false, feedback, onPocketAll }: Props) {
+export function MachineHeader({ state, rolling, busy = rolling, gameTokens = state.credits, winElapsed, showWin = true, showLimits = false, oddsSuggestions = true, onToggleOddsSuggestions, feedback, onPocketAll }: Props) {
   const header = useRef<HTMLElement>(null);
 
   useLayoutEffect(() => {
@@ -46,8 +49,12 @@ export function MachineHeader({ state, rolling, busy = rolling, gameTokens = sta
       <div className="brand">
         <h1><DinoEgg />Dino Dice</h1>
       </div>
-      <WinDisplay feedback={feedback} amount={showWin ? state.lastRoll.winningReturn : 0} sequence={state.rollSequence} rolling={rolling} elapsed={showWin && winElapsed === null ? undefined : winElapsed} />
+      <WinDisplay feedback={feedback} amount={showWin ? state.lastRoll.winningReturn : 0} rolling={rolling} elapsed={showWin && winElapsed === null ? undefined : winElapsed} />
       {showLimits && <WagerLimitLegend />}
+      {onToggleOddsSuggestions && (
+        <PreferenceToggle kind="odds-suggestions" enabled={oddsSuggestions}
+          onToggle={onToggleOddsSuggestions} />
+      )}
       <div className="header-balances">
         <TokenMeter label="Game Tokens" amount={gameTokens} className="game-tokens" />
         <button

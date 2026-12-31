@@ -2,11 +2,11 @@ import { diceTotal, isDicePair, type DicePair, type DieFace } from '../game/dice
 
 export type DiceSelection = readonly [DieFace | null, DieFace | null];
 
-const REGISTRATION_STEP_MS = 200;
+const REGISTRATION_STEP_MS = 100;
 const REGISTRATION_STEPS = 4;
 const PRE_PULSE_MS = 200;
-const PULSE_GROW_MS = 250;
-const PULSE_SETTLE_MS = 350;
+const PULSE_GROW_MS = 200;
+const PULSE_SETTLE_MS = 300;
 const HOLD_MS = 400;
 
 export const DEV_ROLL_TIMING = {

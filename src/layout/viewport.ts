@@ -22,6 +22,9 @@ export function fitViewport(width: number, height: number) {
   };
 }
 
+/** The outer header and its separation occupy one fixed cabinet allowance. */
+export const OUTER_HEADER = { height: 36, total: 43 } as const;
+
 /** Mobile has one physical cabinet composition, independent of orientation. */
 export const MOBILE_CABINET = {
   width: 1580,
@@ -61,7 +64,7 @@ export function fitMobileViewport(width: number, height: number, commonEnvelope?
   const fitWidth = Math.min(available.width, commonEnvelope?.width ?? available.width);
   const fitHeight = Math.min(available.height, commonEnvelope?.height ?? available.height);
   const sideClearance = fullscreen ? MOBILE_EXIT.size + MOBILE_EXIT.gap + MOBILE_EXIT.edgeClearance : 0;
-  const topClearance = fullscreen ? MOBILE_EXIT.size / 2 + MOBILE_EXIT.rise - 35 / 2 + MOBILE_EXIT.edgeClearance : 0;
+  const topClearance = fullscreen ? MOBILE_EXIT.size / 2 + MOBILE_EXIT.rise - OUTER_HEADER.height / 2 + MOBILE_EXIT.edgeClearance : 0;
   const padding = 2 * MOBILE_CABINET.edgeClearance;
   const scale = Math.min(
     1,
@@ -73,7 +76,7 @@ export function fitMobileViewport(width: number, height: number, commonEnvelope?
     logicalWidth: MOBILE_CABINET.width,
     logicalHeight: MOBILE_CABINET.height,
     scale,
-    modalScale: fitViewport(available.width, available.height).modalScale,
+    modalScale: fitViewport(fitWidth, fitHeight).modalScale,
     renderedWidth: MOBILE_CABINET.width * scale,
     renderedHeight: MOBILE_CABINET.height * scale,
   };

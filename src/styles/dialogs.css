@@ -57,6 +57,10 @@ dialog {
   letter-spacing: 1px;
 }
 
+.play-now.primary-button:hover:not(:disabled):not([aria-disabled="true"]) {
+  color: var(--dice-pip);
+}
+
 .dialog-heading h2 {
   margin: 0;
   font-size: 23px;
@@ -197,12 +201,11 @@ dialog {
   text-align: center;
 }
 
-/* The odds decision belongs to the playing surface, not the outer cabinet. */
 .odds-veil {
   position: absolute;
-  inset: var(--cabinet-inset);
+  inset: calc(-1 * var(--cabinet-border-width));
   z-index: 20;
-  border-radius: 6px;
+  border-radius: inherit;
   background: #0a1014a0;
 }
 
@@ -261,3 +264,11 @@ dialog {
   border-color: #67736d;
   opacity: .7;
 }
+
+.odds-restrictions {
+  margin-top: 12px;
+  color: var(--muted);
+  font-size: 12px;
+  line-height: 1.3;
+}
+.odds-restrictions p { margin: 4px 0 0; }

@@ -1,0 +1,87 @@
+.preference-toggle {
+  position: relative;
+  pointer-events: auto;
+  display: grid;
+  place-items: center;
+  width: 24px;
+  height: 24px;
+  padding: 0;
+  border: 1px solid var(--secondary-button-edge);
+  border-radius: 50%;
+  background: var(--display-ground);
+  color: var(--purple-lavender);
+  font-size: 16px;
+  font-weight: var(--weight-heading);
+  line-height: 1;
+}
+
+/* Anchor to the normal centered message width, not its animated bounds.
+   The absolute grid child reserves no track; win-active paints above it. */
+.odds-suggestions-toggle {
+  position: absolute;
+  grid-column: 2 / 3;
+  grid-row: 1 / 2;
+  inset-inline-start: calc(50% + min(calc(50% - 36px), var(--message-width) / 2) + 12px);
+  inset-block: 0;
+  margin-block: auto;
+  z-index: 6;
+}
+
+.preference-toggle[aria-pressed="true"] {
+  background: var(--purple-detail);
+  border-color: var(--purple-master);
+  color: var(--purple-lavender);
+}
+
+/* Supplementary content is paint-only. The bridge keeps the hover region continuous. */
+.working-toggle { position: relative; }
+.control-tooltip {
+  position: absolute;
+  bottom: calc(100% + 6px);
+  left: 50%;
+  transform: translateX(-50%);
+  z-index: 50;
+  padding: 5px 8px;
+  border: 1px solid var(--display-edge);
+  border-radius: 4px;
+  background: var(--display-ground);
+  color: var(--felt-text);
+  font-size: 11px;
+  font-weight: 650;
+  letter-spacing: 0;
+  line-height: 1.2;
+  white-space: nowrap;
+  opacity: 0;
+  visibility: hidden;
+  pointer-events: none;
+  transition: opacity 120ms ease, visibility 0s 120ms;
+}
+.control-tooltip[data-visible="true"] {
+  opacity: 1;
+  visibility: visible;
+  pointer-events: auto;
+  transition: opacity 120ms ease;
+}
+.control-tooltip::before {
+  content: "";
+  position: absolute;
+  inset: auto 0 -7px;
+  height: 7px;
+}
+.preference-toggle .control-tooltip {
+  top: calc(100% + 6px);
+  bottom: auto;
+}
+.preference-toggle .control-tooltip::before { inset: -7px 0 auto; }
+.wager-limit-toggle .control-tooltip {
+  left: auto;
+  right: 0;
+  transform: none;
+}
+.working-toggle .control-tooltip {
+  left: 0;
+  transform: none;
+}
+@media (prefers-reduced-motion: reduce) {
+  .control-tooltip { transition: none; }
+}

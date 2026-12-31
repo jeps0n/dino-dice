@@ -48,6 +48,7 @@ describe('Ledger-driven settlement presentation', () => {
     expect(winningScale(0)).toBe(1);
     expect(winningScale(400)).toBe(2.2);
     expect(winningScale(4000)).toBe(2.2);
+    expect(winningScale(4200)).toBeCloseTo(1.3);
     expect(winningScale(4400)).toBe(1);
     expect(animatedWinningAmount(20, 2500)).toBe(20);
   });

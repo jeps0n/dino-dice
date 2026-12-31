@@ -6,7 +6,7 @@
 
 Dino Dice brings the electronic craps table to the browser. A familiar table, animated dice and token payouts, and the Dem Bonez Bonus come together in a self-contained game using virtual tokens with no monetary value.
 
-Whether you're learning the game or a seasoned dice roller, there's a place for you at this Jurassic table.
+Whether you're learning the game or a seasoned dice roller, there's a place for you at this Jurassic table!
 
 ## Gameplay
 

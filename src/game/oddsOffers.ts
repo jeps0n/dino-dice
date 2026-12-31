@@ -3,6 +3,7 @@ import { HOUSE_RULES, POINTS, type Point } from './gameConfig';
 import { oddsParent } from './contracts';
 import { amountPlacementError } from './rules';
 import type { GameState } from './state';
+import { isRollRecord } from './history';
 
 export interface OddsOffer {
   id: OddsBetId;
@@ -11,10 +12,12 @@ export interface OddsOffer {
 }
 
 /** A convenience prompt is generated only by a newly established contract. */
-export function newOddsOffers(before: GameState, after: GameState): OddsOffer[] {
+export function newOddsOffers(before: GameState, after: GameState, enabled = true): OddsOffer[] {
+  if (!enabled) return [];
   const offers: OddsOffer[] = [];
-  const point = POINTS.find(point => point === after.history[0]?.total);
   if (after.rollSequence === before.rollSequence) return offers;
+  const record = after.history[0];
+  const point = isRollRecord(record) ? POINTS.find(point => point === record.total) : undefined;
   if (before.point === null && after.point !== null) {
     for (const id of ['pass-odds', 'dont-pass-odds'] as const) {
       const parent = oddsParent(id, after.point)!;

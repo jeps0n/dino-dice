@@ -24,7 +24,7 @@ describe('Committed table limit', () => {
     expect(validateRoll(atLimit).valid).toBe(true);
     const rejected = transition(atLimit, { type: 'place', id: 'big-8' });
     expect(rejected.state).toBe(atLimit);
-    expect(rejected.message).toContain('3000 committed');
+    expect(rejected.message).toContain('3,000 tokens');
     expect(validateRoll({ ...atLimit, wagers: { ...atLimit.wagers, 'big-8': 121 } }).valid).toBe(false);
   });
 
@@ -36,7 +36,7 @@ describe('Committed table limit', () => {
     } });
     expect(validateRoll(state).committedTotal).toBe(2899);
     expect(amountPlacementError(state, 'pass-odds', 101)).toBeNull();
-    expect(amountPlacementError(state, 'pass-odds', 102)).toContain('3000 committed');
+    expect(amountPlacementError(state, 'pass-odds', 102)).toContain('3,000 tokens');
   });
 
   it('exposes only the approved four wager denominations', () => {
@@ -46,8 +46,8 @@ describe('Committed table limit', () => {
   });
 
   it.each([
-    ['field', 800], ['place-6', 520], ['buy-6', 430], ['lay-10', 590],
-    ['horn', 775], ['bonus-all', 3900],
+    ['field', 800], ['place-6', 280], ['buy-6', 430], ['lay-10', 590],
+    ['horn', 675], ['bonus-all', 3900],
   ] as const)('derives the maximum return for %s from settlement rules', (id, expected) => {
     expect(maximumPotentialReturn(funded(), id)).toBe(expected);
   });

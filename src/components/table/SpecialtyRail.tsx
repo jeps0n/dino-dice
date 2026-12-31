@@ -1,4 +1,3 @@
-import { useState } from 'react';
 import { HARDWAY_IDS, ONE_ROLL_IDS, type BetId } from '../../game/bets';
 import { HOP_IDS, HOP_ROWS, hopId, hopPayout } from '../../game/hops';
 import { workingWagerTotal } from '../../game/workingState';
@@ -36,8 +35,9 @@ function HopBets(zone: BetZoneProps) {
   );
 }
 
-export function SpecialtyRail(zone: BetZoneProps) {
-  const [activeTab, setActiveTab] = useState<'classic' | 'hop'>('classic');
+export type SpecialtyTab = typeof SPECIALTY_TABS[number]['id'];
+
+export function SpecialtyRail({ activeTab, onTabChange, ...zone }: BetZoneProps & { activeTab: SpecialtyTab; onTabChange?: (tab: SpecialtyTab) => void }) {
   return (
     <aside className="propositions" aria-label="Specialty wagers">
       <div className="specialty-tabs" role="tablist" aria-label="Specialty wager views">
@@ -50,7 +50,7 @@ export function SpecialtyRail(zone: BetZoneProps) {
             aria-selected={activeTab === tab.id}
             disabled={zone.locked}
             aria-controls="specialty-panel"
-            onClick={() => setActiveTab(tab.id)}
+            onClick={() => onTabChange?.(tab.id)}
           >
             <strong className="specialty-tab-count"><CenteredReadout text={formatTokenAmount(workingWagerTotal(zone.state, tab.wagers))} /></strong>
             <span>{tab.id === 'classic' ? <>HARDWAYS <span className="specialty-connector">&amp;</span> PROPS</> : tab.label}</span>

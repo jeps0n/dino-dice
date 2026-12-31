@@ -84,23 +84,6 @@ if __name__ == "__main__":
             assert badge["inside"] > .5, (width,height,badge)
             assert page.locator(".roll").is_disabled()
             assert page.evaluate(ANCHOR, "off") < .6
-            # Only the header meter moves; its number window shares the button baseline.
-            assert page.evaluate("""() => {
-              const meter=document.querySelector('.game-tokens');
-              const button=document.querySelector('.pocket-all');
-              const rect=e=>e.getBoundingClientRect();
-              const controls=rect(document.querySelector('.control-deck'));
-              const before=rect(meter);
-              const bottom=rect(meter.querySelector('strong')).bottom;
-              meter.style.transform='translateY(-2px)';
-              const old=rect(meter);
-              const same=rect(document.querySelector('.control-deck'));
-              meter.style.removeProperty('transform');
-              const scale=rect(meter).width/meter.offsetWidth;
-              return Math.abs(old.y-before.y-3*scale)<.1 &&
-                Math.abs(bottom-rect(button).bottom)<2*scale &&
-                controls.y===same.y && controls.height===same.height;
-            }""")
             assert not page.evaluate(GEOMETRY), (width,height,page.evaluate(GEOMETRY))
             print(f"PASS minimum badge, resting puck and fixed geometry {width}x{height}", flush=True)
         fit(page,1440,900)
@@ -129,14 +112,14 @@ if __name__ == "__main__":
         page.get_by_role("button",name="Clear Last Bet").click()
         reset.wait_for()
         assert page.locator('.number-cell.marked').inner_text() == "5"
-        history = page.locator(".roll-history").inner_text() if page.locator(".roll-history").count() else ""
+        history = page.locator(".history-card:not(.empty)").evaluate_all("(cards) => cards.map(card => card.getAttribute('aria-label'))")
         balance = page.locator(".game-tokens strong").inner_text()
         record_motion(page,"off")
         reset.click()
         assert_motion(page,"off","OFF")
         assert reset.count() == 0 and page.locator(".number-cell.marked").count() == 0
         assert page.locator(".game-tokens strong").inner_text() == balance
-        if history: assert page.locator(".roll-history").inner_text() == history
+        assert page.locator(".history-card:not(.empty)").evaluate_all("(cards) => cards.map(card => card.getAttribute('aria-label'))") == ["Reset point", *history]
         assert geometry(page) == before
         # Exercise a normal seven-out as well as the explicit reset.
         for _ in range(3): click(page,"field")

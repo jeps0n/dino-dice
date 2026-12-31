@@ -2,6 +2,7 @@ import { lazy, Suspense, useCallback, useEffect, useLayoutEffect, useRef, useSta
 import { isAttractState } from './game/rollMetrics';
 import { AttractScreen } from './components/machine/AttractScreen';
 import { BettingSurface } from './components/table/BettingSurface';
+import type { SpecialtyTab } from './components/table/SpecialtyRail';
 import { PocketDialog } from './components/dialogs/PocketDialog';
 import { DemBonezBonus } from './components/upperDeck/DemBonezBonus';
 import { Dice } from './components/upperDeck/Dice';
@@ -25,7 +26,9 @@ const emptySnapshot = () => null;
 const DevDialog = import.meta.env.DEV ? lazy(() => import('./dev/DevDialog')) : null;
 
 export function App({ active = true, embedded = false }: { active?: boolean; embedded?: boolean } = {}) {
-  const { state, oddsPending, offer, choices, finishOdds, feedback, dispatch, rolling, busy, startRoll, presentation, elapsed, reducedMotion } = useGameSession();
+  const [oddsSuggestions, setOddsSuggestions] = useState(true);
+  const [specialtyTab, setSpecialtyTab] = useState<SpecialtyTab>('classic');
+  const { state, oddsPending, offer, choices, finishOdds, feedback, dispatch, rolling, busy, startRoll, presentation, elapsed, reducedMotion, resetPreferences } = useGameSession(oddsSuggestions);
   const [showLimits, setShowLimits] = useState(false);
   // Keep limits available while wagering. Only an accepted roll closes them.
   useLayoutEffect(() => {
@@ -41,7 +44,14 @@ export function App({ active = true, embedded = false }: { active?: boolean; emb
     emptySnapshot,
   );
 
-  const { attract, countdown } = useSessionExhaustion(isAttractState(state), busy, pocketOpen || !active);
+  const { attract, countdown, closed } = useSessionExhaustion(isAttractState(state), busy, !active);
+  useLayoutEffect(() => {
+    if (!closed) return;
+    setShowLimits(false);
+    setOddsSuggestions(true);
+    setSpecialtyTab('classic');
+    resetPreferences();
+  }, [closed, resetPreferences]);
   const gameTokens = presentation && !reducedMotion ? displayedBalance(presentation, elapsed) : state.credits;
 
   useEffect(() => {
@@ -116,6 +126,8 @@ export function App({ active = true, embedded = false }: { active?: boolean; emb
         <div className="machine-content" inert={attract || oddsPending}>
           <MachineHeader
             state={state}
+            oddsSuggestions={oddsSuggestions}
+            onToggleOddsSuggestions={() => setOddsSuggestions(enabled => !enabled)}
             showLimits={showLimits}
             rolling={rolling}
             busy={busy}
@@ -135,6 +147,8 @@ export function App({ active = true, embedded = false }: { active?: boolean; emb
           </div>
           <BettingSurface
             state={state}
+            specialtyTab={specialtyTab}
+            onSpecialtyTabChange={setSpecialtyTab}
             rolling={busy}
             showLimits={showLimits}
             onToggleLimits={() => setShowLimits(visible => !visible)}

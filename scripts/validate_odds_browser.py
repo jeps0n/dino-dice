@@ -37,7 +37,7 @@ with sync_playwright() as pw:
     click(page, "horn")
     assert page.locator(".token-minimum").inner_text() == "MIN 4"
     assert page.locator(".win-display").get_attribute("data-tone") == "warning"
-    assert page.locator(".win-display").inner_text() == "Horn requires at least 4 tokens."
+    assert page.locator(".win-display").inner_text() == "The minimum Horn bet is 4 tokens."
     assert page.locator(".token-minimum").bounding_box()["y"] > page.locator(".token-value").bounding_box()["y"]
     assert page.locator(".feedback").count() == 0
     page.get_by_role("button", name="Clear Last Bet").click()
@@ -48,7 +48,7 @@ with sync_playwright() as pw:
     page.evaluate("window.holdOddsGeometry = true")
     roll(page, 3, 3)
     dialog = offer(page)
-    assert dialog.locator("h2").inner_text() == "Take odds on Pass Line?"
+    assert dialog.locator("h2").inner_text() == "Pass Line Odds"
     assert balance(page) == "97.00"
     # Check the dialog footprint across the supported viewport range.
     # The first offer has a test-only longer deadline for geometry checks.
@@ -75,7 +75,7 @@ with sync_playwright() as pw:
     click(page, "come")
     roll(page, 4, 5)
     dialog = offer(page)
-    assert dialog.locator("h2").inner_text() == "Take odds on Come 9?"
+    assert dialog.locator("h2").inner_text() == "Come 9 Odds"
     before = balance(page)
     page.keyboard.press("Escape")
     assert balance(page) == before
@@ -89,8 +89,8 @@ with sync_playwright() as pw:
       const veil = document.querySelector('.odds-veil').getBoundingClientRect();
       const machine = document.querySelector('.machine').getBoundingClientRect();
       const header = document.querySelector('.outer-header').getBoundingClientRect();
-      return veil.left > machine.left && veil.right < machine.right &&
-        veil.top > machine.top && veil.bottom < machine.bottom && header.bottom < veil.top;
+      return Math.max(...["left","right","top","bottom"].map(edge => Math.abs(veil[edge] - machine[edge]))) <= .5 &&
+        header.bottom < veil.top;
     }""")
     page.get_by_role("button", name="My Pocket", exact=True).click()
     assert not page.locator(".odds-dialog[open]").count()
@@ -105,7 +105,7 @@ with sync_playwright() as pw:
     click(page, "dont-come")
     roll(page, 5, 5)
     dialog = offer(page)
-    assert dialog.locator("h2").inner_text() == "Lay odds on Don’t Come 10?"
+    assert dialog.locator("h2").inner_text() == "Don’t Come 10 Odds"
     before = balance(page)
     page.clock.fast_forward(6500)
     dialog.wait_for(state="hidden")

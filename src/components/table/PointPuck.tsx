@@ -22,7 +22,7 @@ function measureDestination(board: HTMLElement, point: Point | null): PuckDestin
   };
 }
 
-/** Invisible reference anchors retain the original column-relative puck geometry. */
+/** Invisible reference anchors define column-relative puck geometry. */
 export function PointPuck({ point }: { point: Point | null }) {
   const layer = useRef<HTMLDivElement>(null);
   const [pose, setPose] = useState<PuckPose | null>(null);

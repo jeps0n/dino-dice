@@ -18,7 +18,7 @@ describe('Wager limit presentation', () => {
     expect(hidden).not.toContain('class="wager-limits"');
     expect(visible).toContain('aria-pressed="true"');
     expect(visible).toContain('Minimum 1, maximum 240, maximum win 440');
-    expect(visible).toContain('Minimum 4, maximum 100, maximum win 775');
+    expect(visible).toContain('Minimum 4, maximum 100, maximum win 675');
     expect(visible).not.toContain('TABLE MAX');
     expect(visible).toContain('RESET POINT');
   });

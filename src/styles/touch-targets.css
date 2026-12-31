@@ -1,0 +1,49 @@
+/* Extend only into measured spare space. The shared inner seams remain
+   unchanged: adjacent wagers must never compete for the same tap. */
+:is(.number-column, .come-frame, .line-row, .field-row, .dont-come-column, .hardways-grid, .hop-row) .bet-zone {
+  --hit-left: 0px;
+  --hit-right: 0px;
+  --hit-top: 0px;
+  --hit-bottom: 0px;
+}
+
+:is(.number-column, .come-frame, .line-row, .field-row, .dont-come-column, .hardways-grid, .hop-row) .bet-zone::before {
+  content: "";
+  position: absolute;
+  inset: calc(-1px - var(--hit-top)) calc(-1px - var(--hit-right))
+    calc(-1px - var(--hit-bottom)) calc(-1px - var(--hit-left));
+}
+
+.number-column .lay { --hit-left: 6px; --hit-right: 6px; }
+.number-column :is(.travel-row, .place-buy) .bet-zone:first-child { --hit-left: 6px; }
+.number-column :is(.travel-row, .place-buy) .bet-zone:last-child { --hit-right: 6px; }
+.number-column .travel-row.wrong-side .bet-zone { --hit-bottom: 4px; }
+.number-column .travel-row:not(.wrong-side) .bet-zone { --hit-top: 4px; }
+.number-column .place-buy .bet-zone { --hit-bottom: 5px; }
+:is(.come-frame, .line-row, .field-row) .bet-zone { --hit-top: 5px; --hit-bottom: 5px; }
+.field-row .field { --hit-right: 6px; }
+.big-pair .bet-zone:first-child { --hit-left: 6px; }
+.dont-come-column .bet-zone { --hit-left: 6px; --hit-bottom: 5px; }
+.hardways-grid .bet-zone:nth-child(odd), .hop-row .bet-zone:first-child { --hit-left: 3px; }
+.hardways-grid .bet-zone:nth-child(even), .hop-row .bet-zone:last-child { --hit-right: 3px; }
+.hop-sevens .bet-zone:nth-child(2) { --hit-left: 0px; --hit-right: 0px; }
+
+/* The visible controls and their square targets share the same center. */
+.preference-toggle::before, .bonus-disc::before {
+  content: "";
+  position: absolute;
+  width: 44px;
+  height: 44px;
+  left: 50%;
+  top: 50%;
+  transform: translate(-50%, -50%);
+}
+.wager-limit-toggle::before {
+  width: min(48px, var(--limit-region-width));
+  height: min(48px, var(--limit-region-height));
+}
+
+.odds-suggestions-toggle::before {
+  width: 48px;
+  height: 48px;
+}

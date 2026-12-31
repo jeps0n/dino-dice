@@ -2,6 +2,7 @@
 import os
 from playwright.sync_api import sync_playwright
 from validate_browser import URL, click, dismiss_odds, fund
+from validate_mobile_browser import IPHONE, FALLBACK, mobile_page
 
 READOUT_GEOMETRY = """() => {
   const rect = element => element.getBoundingClientRect();
@@ -28,6 +29,69 @@ READOUT_GEOMETRY = """() => {
   return issues;
 }"""
 
+# The same reference anchor must work even when the wager has no token.
+BAND_GEOMETRY = """() => {
+  const rotated = !!document.querySelector('.mobile-cabinet') &&
+    matchMedia('(orientation: portrait)').matches;
+  const scale = Number(getComputedStyle(document.querySelector('.environment')).getPropertyValue('--fit-scale'));
+  const result = {};
+  for (const id of ['come', 'field', 'dont-pass', 'pass']) {
+    const zone = document.querySelector(`[data-bet="${id}"]`);
+    const readout = zone.querySelector('.wager-limits');
+    let token = zone.querySelector('.wager-token');
+    const occupied = !!token;
+    if (!token) {
+      token = document.createElement('span');
+      token.className = 'wager-token';
+      token.style.visibility = 'hidden';
+      zone.append(token);
+    }
+    const a = readout.getBoundingClientRect(), b = token.getBoundingClientRect();
+    const z = zone.getBoundingClientRect();
+    const gap = (rotated ? a.top - b.bottom : b.left - a.right) / scale;
+    const within = rotated ? a.bottom <= z.bottom + .5 && a.top >= z.top - .5
+      : a.left >= z.left - .5 && a.right <= z.right + .5;
+    const anchor = [readout.offsetLeft, readout.offsetTop];
+    result[id] = {gap, within, anchor, occupied};
+    if (!occupied) token.remove();
+  }
+  return result;
+}"""
+
+def check_bands(page, line):
+    fund(page)
+    toggle = page.get_by_role("button", name="Show wager limits")
+    toggle.click()
+    empty = page.evaluate(BAND_GEOMETRY)
+    assert all(not value["occupied"] for value in empty.values())
+
+    def check(expected):
+        page.evaluate("() => new Promise(r=>requestAnimationFrame(()=>requestAnimationFrame(r)))")
+        result = page.evaluate(BAND_GEOMETRY)
+        for id, value in result.items():
+            assert abs(value["gap"] - 3) <= .5 and value["within"], (id, value)
+            assert value["anchor"] == empty[id]["anchor"], (id, value, empty[id])
+            assert value["occupied"] == (id in expected), (id, value)
+        overlaps = page.evaluate(READOUT_GEOMETRY)
+        assert not overlaps, overlaps
+
+    check(set())
+    page.get_by_role("button", name="Select 5 token denomination").click()
+    click(page, line)
+    click(page, "field")
+    check({line, "field"})
+    page.locator(".roll").click()
+    page.locator(".number-cell.marked").wait_for()
+    page.wait_for_function("!document.querySelector('.roll').classList.contains('rolling-status')")
+    dismiss_odds(page)
+    click(page, "come")
+    click(page, "field")
+    toggle.click()
+    check({line, "come", "field"})
+    lock = page.locator(f'[data-bet="{line}"] .token-lock')
+    assert lock.count() == (1 if line == "pass" else 0)
+
+
 CABINET_GEOMETRY = """() => [...document.querySelectorAll(
   '.machine,.brand h1,.win-display,.header-balances,.control-deck,.chip,.puck,.bet-zone,.wager-token'
 )].map(e => {
@@ -43,14 +107,15 @@ def check_limits(page):
         assert toggle.get_attribute("aria-pressed") == "true"
         assert page.locator(".wager-limit-legend").count() == 1
         assert page.locator(".table-limit-summary").inner_text().split() == ["TABLE", "MAX", "3000"]
-        assert not page.evaluate(READOUT_GEOMETRY), page.evaluate(READOUT_GEOMETRY)
+        overlaps = page.evaluate(READOUT_GEOMETRY)
+        assert not overlaps, overlaps
         assert page.evaluate("""() => {
           const r = selector => document.querySelector(selector).getBoundingClientRect();
           const label = r('.table-limit-summary'), chip = r('.chip:first-child');
           const left = r('.last-win').right, right = r('.chip:last-child').right;
           const center = (label.left + label.right) / 2;
           const y = (label.top + label.bottom) / 2;
-          return Math.abs(y - (chip.top + chip.bottom) / 2) < .75 &&
+          return Math.abs(y - (r('.last-win').top + r('.last-win').bottom) / 2) < .75 &&
             Math.min(Math.abs(center - (left + chip.left) / 2),
               Math.abs(center - (right + r('.clear').left) / 2)) < .75;
         }"""), "TABLE MAX is not centered in either approved gap"
@@ -113,4 +178,18 @@ if __name__ == "__main__":
             check_limits(page)
             page.close()
             print(f"PASS wager limits {width}x{height}")
+        for width, height in [(1920, 1080), (1366, 768), (800, 600), (874, 402), (402, 874)]:
+            for line in ("pass", "dont-pass"):
+                if min(width, height) < 600:
+                    page, errors = mobile_page(browser, (width, height), IPHONE, FALLBACK + "Math.random = () => .4;")
+                else:
+                    page = browser.new_page(viewport={"width": width, "height": height}, reduced_motion="reduce")
+                    errors = []
+                    page.on("pageerror", lambda error: errors.append(str(error)))
+                    page.add_init_script("Math.random = () => .4;")
+                    page.goto(URL)
+                check_bands(page, line)
+                assert not errors, errors
+                page.close()
+                print(f"PASS horizontal badges {width}x{height}, {line}")
         browser.close()

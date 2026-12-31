@@ -13,6 +13,106 @@ URL = os.environ.get("DINO_DICE_URL", "http://localhost:4173/")
 VIEWPORTS = [(1920, 1149), (1920, 928), (1440, 900), (1366, 768), (1280, 720),
              (1100, 768), (1024, 768), (800, 600), (844, 390), (390, 844), (350, 740), (320, 480)]
 
+# Report complete component centerlines in unscaled cabinet coordinates.
+READOUT_ALIGNMENT = r"""() => {
+  const $ = s => document.querySelector(s);
+  const shell = $('.app-shell'), bounds = shell.getBoundingClientRect();
+  const rotated = !!shell.closest('.mobile-cabinet') && matchMedia('(orientation: portrait)').matches;
+  const scale = (rotated ? bounds.height : bounds.width) / parseFloat(getComputedStyle(shell).width);
+  const rect = e => {
+    const r = e.getBoundingClientRect();
+    const y = (rotated ? r.left-bounds.left : r.top-bounds.top)/scale;
+    const h = (rotated ? r.width : r.height)/scale;
+    const x = (rotated ? bounds.bottom-r.bottom : r.left-bounds.left)/scale;
+    const w = (rotated ? r.height : r.width)/scale;
+    return {x,y,w,h};
+  };
+  const near = (a,b) => Math.abs(a-b) <= .5;
+  const errors = [], groups = {}, gap = {}, sections = {};
+  const check = (ok,msg) => {if (!ok) errors.push(msg);};
+  const cy = r => r.y+r.h/2;
+  for (const [section,selectors] of [
+    ['.shell-header',['.brand h1','.win-display','.game-tokens','.pocket-all']],
+    ['.control-deck',['.working-control','.total-wager','.last-bet','.last-win','.table-limit-summary','.chip-picker','.clear','.roll']]
+  ]) {
+    let area=rect($(section));
+    if (section === '.shell-header') {
+      const machine=rect($('.machine')), upper=rect($('.upper-deck'));
+      const top=machine.y+parseFloat(getComputedStyle($('.machine')).borderTopWidth);
+      const full={x:area.x,y:top,w:area.w,h:upper.y-top};
+      check(near(area.y,full.y)&&near(area.h,full.h),'Header does not occupy the full cabinet band');
+      area=full;
+    }
+    sections[section]=area;
+    for (const selector of selectors) {
+      const e=$(selector); if (!e && selector === '.table-limit-summary') continue;
+      const r=rect(e), error=cy(r)-cy(area);
+      const top=r.y-area.y, bottom=area.y+area.h-r.y-r.h;
+      groups[selector]={...r, error, top, bottom};
+      check(near(error,0),selector+' group is not centered: '+error);
+      check(top>=-.5 && bottom>=-.5,selector+' extends beyond its section');
+    }
+  }
+  const meters = [];
+  for (const selector of ['.game-tokens','.total-wager','.working-control','.last-bet','.last-win']) {
+    const e=$(selector), label=e.querySelector('.control-label'), control=e.lastElementChild;
+    const a=rect(label), b=rect(control), group=rect(e);
+    gap[selector]=b.y-a.y-a.h;
+    check(near(a.y,group.y) && near(b.y+b.h,group.y+group.h),selector+' group has unbalanced internal space');
+    check(near(a.x+a.w/2,group.x+group.w/2),selector+' label is not horizontally centered');
+    check(near(b.x+b.w/2,group.x+group.w/2),selector+' control is not horizontally centered');
+    const isMetric=selector==='.last-bet'||selector==='.last-win';
+    check(near(gap[selector],isMetric?0:5),selector+' incorrect label spacing: '+gap[selector]);
+    if (selector==='.game-tokens'||selector==='.total-wager') {
+      const style=getComputedStyle(label), valueStyle=getComputedStyle(control);
+      meters.push({width:b.w,height:b.h,groupHeight:group.h,labelHeight:a.h,
+        labelFont:style.fontSize,labelWeight:style.fontWeight,labelTracking:style.letterSpacing,
+        valueFont:valueStyle.fontSize,valueWeight:valueStyle.fontWeight,valueLineHeight:valueStyle.lineHeight});
+      check(near(b.w,142)&&near(b.h,28),selector+' meter dimensions');
+    }
+  }
+  for(const key of Object.keys(meters[0])) {
+    const a=meters[0][key],b=meters[1][key];
+    check(typeof a==='number'?near(a,b):a===b,'Meter equivalence: '+key);
+  }
+  check(near(cy(rect($('.brand .dino-egg'))),cy(rect($('.brand h1')))),'Egg/title axes differ');
+  check(parseFloat(getComputedStyle($('.control-deck')).paddingTop)===5 &&
+        parseFloat(getComputedStyle($('.control-deck')).paddingBottom)===5,'Deck padding');
+  return {errors,sections,groups,gap,meters};
+}"""
+
+TOKEN_FACE_GEOMETRY = r"""() => {
+  const errors = [];
+  const near = (a,b) => Math.abs(a-b) <= .5;
+  const check = (ok,msg) => { if (!ok) errors.push(msg); };
+  for (const token of document.querySelectorAll('.wager-token,.payment-chip')) {
+    const face = token.querySelector('.wager-chip-face');
+    if (!face) { errors.push('Missing circular token face'); continue; }
+    const a = token.getBoundingClientRect(), b = face.getBoundingClientRect();
+    for (const key of ['x','y','width','height'])
+      check(near(a[key],b[key]),'Chip face bounds: '+key);
+    const width = parseFloat(getComputedStyle(face).width);
+    const height = parseFloat(getComputedStyle(face).height);
+    const scale = parseFloat(getComputedStyle(face).getPropertyValue('--token-art-scale')) || 1;
+    const profit = token.matches('.payment-chip:not(.payment-stake)');
+    const center = face.querySelector('.wager-chip-center'), rim = face.querySelector('.wager-chip-perimeter');
+    const c = center.getBBox(), r = rim.getBBox();
+    const clip = getComputedStyle(face.querySelector('.wager-chip-marks')).clipPath;
+    const clipMatch = clip.match(/circle\(calc\(50% - ([\d.]+)px\)\)/);
+    check(near(width,height),'Chip face is not square');
+    check(near(c.width,c.height) && near(c.width,Math.max(0,width-(profit?4:8)*scale)),'Gold center diameter');
+    check(near(c.x+c.width/2,width/2) && near(c.y+c.height/2,height/2),'Gold center position');
+    check(near(r.width,r.height) && near(r.width,width),'Perimeter outside disc');
+    check(near(r.x+r.width/2,width/2) && near(r.y+r.height/2,height/2),'Perimeter center');
+    check(clipMatch && near(Number(clipMatch[1]),scale * (profit ? 1 : parseFloat(getComputedStyle(face).getPropertyValue('--wager-chip-outline-width')))) && getComputedStyle(rim).fill===(profit?'rgb(89, 77, 112)':'rgb(229, 201, 141)'),'Semantic perimeter and mark clipping');
+    check(getComputedStyle(center).fill===(profit?'rgb(229, 201, 141)':'rgb(194, 156, 87)'),'Gold center color');
+    const marks=[...face.querySelectorAll('path')].map(e=>getComputedStyle(e).fill);
+    check(marks.length===12 && marks.every((color,i)=>color===(profit?'rgb(89, 77, 112)':['rgb(229, 201, 141)','rgb(89, 77, 112)','rgb(107, 73, 50)'][i%3])),'Chip mark palette');
+  }
+  check(!document.querySelector('.chip .wager-chip-face'),'Unrelated chip artwork changed');
+  return errors;
+}"""
+
 GEOMETRY = """() => {
   const rect = e => e.getBoundingClientRect();
   const size = e => getComputedStyle(e).fontSize;
@@ -70,8 +170,8 @@ GEOMETRY = """() => {
   if (!contained(diceTray, dicePair) || !contained(diceTray, announcement) ||
       !contained(diceTray, rollTotal) || overlaps(dicePair, announcement))
     errors.push('Dice arena content clips or overlaps');
-  if ($('.brand').textContent.includes('Contracts & bonus settlement'))
-    errors.push('Obsolete subtitle remains');
+  if ($('.brand h1').textContent.trim() !== 'Dino Dice')
+    errors.push('Brand title differs');
   const meters = [...document.querySelectorAll('.balance strong')];
   if (meters.length !== 2 || Math.abs(rect(meters[0]).width-rect(meters[1]).width)>.5 ||
       Math.abs(rect(meters[0]).height-rect(meters[1]).height)>.5)
@@ -156,12 +256,7 @@ GEOMETRY = """() => {
         Math.abs(rect(token).height - rect(tokens[0]).height) > .25)
       errors.push('Wager token sizes differ');
   }
-  const deck = rect($('.control-deck'));
-  for (const selector of ['.chip-picker', '.roll', '.working-control', '.total-wager']) {
-    const item = rect($(selector));
-    if (Math.abs((deck.top + deck.bottom - item.top - item.bottom) / 2) > 1)
-      errors.push(selector + ': not vertically centered');
-  }
+  errors.push(...(""" + READOUT_ALIGNMENT + """)().errors);
   if (size($('.working-readout')) !== size($('.total-wager .control-label')))
     errors.push('Working status / total wager label size mismatch');
   for (const row of document.querySelectorAll('.number-column .bet-zone')) {
@@ -181,6 +276,26 @@ GEOMETRY = """() => {
           Math.abs(offsets[0][i][1]-offsets[1][i][1])>.25)
         errors.push('Paired travel label anchors differ');
     }
+  }
+  const q = rect($('.wager-limit-toggle')), sr = rect($('.surface')), dcFrame = rect($('.dont-come-column'));
+  const off = rect($('[data-puck-anchor="off"]')), reset = $('.reset-point');
+  const scale = rect($('.app-shell')).width / parseFloat(getComputedStyle($('.app-shell')).width);
+  const st = getComputedStyle($('.surface'));
+  const left = Math.max(off.right, reset ? rect(reset).right : off.right);
+  const right = sr.right - parseFloat(st.borderRightWidth) * scale;
+  const top = sr.top + parseFloat(st.borderTopWidth) * scale;
+  const bottom = dcFrame.top;
+  if (Math.abs((q.left + q.right - left - right) / (2 * scale)) > .5 ||
+      Math.abs((q.top + q.bottom - top - bottom) / (2 * scale)) > .5)
+    errors.push('Limit circle is not centered in physical clearance');
+  if (Math.abs(q.width / scale - 24) > .5 || Math.abs(q.height / scale - 24) > .5)
+    errors.push('Limit circle diameter changed');
+  for (const column of document.querySelectorAll('.number-column')) {
+    const cr = rect(column), lay = rect(column.querySelector('.lay')), pb = rect(column.querySelector('.place-buy'));
+    if (Math.abs((lay.top-cr.top) - (cr.bottom-pb.bottom)) / scale > .5)
+      errors.push('Number collection upper/lower felt gutters differ');
+    if (Math.abs(lay.height-pb.height) / scale > .5)
+      errors.push('Mirrored number tracks differ');
   }
   const centerX = element => { const r=rect(element); return (r.left+r.right)/2; };
   const titles = [
@@ -285,6 +400,7 @@ GEOMETRY = """() => {
     if (badge && overlaps(rect(badge), rect(token.querySelector('.token-value'))))
       errors.push(zone.dataset.bet + ': OFF covers amount');
   }
+  errors.push(...(""" + TOKEN_FACE_GEOMETRY + """)());
   return errors;
 }"""
 
@@ -301,7 +417,7 @@ def fit(page, width, height):
     page.evaluate("() => new Promise(r=>requestAnimationFrame(()=>requestAnimationFrame(()=>requestAnimationFrame(r))))")
 
 def dismiss_odds(page):
-    """Regression scenarios exercise the original manual-placement workflow."""
+    """Dismiss optional odds offers before manual wager placement."""
     for _ in range(4):
         if not page.locator(".odds-dialog[open]").count():
             break
@@ -370,7 +486,7 @@ def run(browser, width, height):
     click(page, "buy-5")
     assert page.locator(".total-wager strong").inner_text() == "1.00"
     assert page.locator(".roll").is_disabled()
-    assert page.locator(".win-display").inner_text() == "Place at least 3 tokens in working bets to roll."
+    assert page.locator(".win-display").inner_text() == "Rolling requires at least 3 tokens in working bets."
     assert page.locator(".total-wager small").count() == 0
     page.get_by_role("button", name="Turn on bets", exact=True).click()
     assert page.locator(".roll").is_enabled()

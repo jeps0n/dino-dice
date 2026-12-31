@@ -27,7 +27,7 @@ describe('Position limits', () => {
     expect(atLimit.wagers[id]).toBe(WAGER_LIMITS[id]!.maximum);
     const rejected = transition(atLimit, { type: 'place', id });
     expect(rejected.state).toBe(atLimit);
-    expect(rejected.message).toContain('maximum');
+    expect(rejected.message).toContain('The maximum');
   });
 
   it('distinguishes PLACE 6/8 from BUY 6/8; only approved denominations remain supported', () => {

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { fitViewport, fitMobileViewport, MOBILE_EXIT, MOBILE_CABINET, VIEWPORT, commonMobileEnvelope } from '../../src/layout/viewport';
+import { fitViewport, fitMobileViewport, MOBILE_EXIT, OUTER_HEADER, MOBILE_CABINET, VIEWPORT, commonMobileEnvelope } from '../../src/layout/viewport';
 
 const VIEWPORTS = [
   [1920, 1149], [1920, 928], [1920, 1080], [1440, 900], [1366, 768],
@@ -50,7 +50,7 @@ describe('One fixed mobile composition', () => {
         fit.scale * (MOBILE_EXIT.size + MOBILE_EXIT.gap + MOBILE_EXIT.edgeClearance),
       );
       const top = (height - fit.renderedHeight) / 2;
-      expect(top + fit.scale * (35 / 2 - MOBILE_EXIT.rise - MOBILE_EXIT.size / 2))
+      expect(top + fit.scale * (OUTER_HEADER.height / 2 - MOBILE_EXIT.rise - MOBILE_EXIT.size / 2))
         .toBeGreaterThanOrEqual(MOBILE_EXIT.edgeClearance * fit.scale - .000001);
       expect(fit.renderedHeight).toBeLessThanOrEqual(height);
     },
@@ -115,5 +115,16 @@ describe('Ordinary browser cabinet fit', () => {
       expect(fitMobileViewport(width, height, envelope).scale).toBeLessThanOrEqual(initial.scale);
     }
     expect(fitMobileViewport(832, 360, envelope)).toEqual(initial);
+  });
+});
+
+describe('Shared mobile dialog scale', () => {
+  it('fits both orientations at the same scale, including unequal usable bounds', () => {
+    const envelope = commonMobileEnvelope([{ width: 832, height: 360 }, { width: 440, height: 752 }])!;
+    const a = fitMobileViewport(832, 360, envelope);
+    const b = fitMobileViewport(440, 752, envelope);
+    expect(a.modalScale).toBe(b.modalScale);
+    expect(a.modalScale * VIEWPORT.maximumDialogHeight).toBeLessThan(360);
+    expect(a.modalScale * VIEWPORT.maximumDialogWidth).toBeLessThan(360);
   });
 });

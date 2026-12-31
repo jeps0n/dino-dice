@@ -35,7 +35,7 @@ export function BetZone({ id, state, onPlace, children, className = '', label = 
       type="button"
       className={`bet-zone ${className} ${amount ? 'occupied' : ''} ${darkSide ? 'dark-side' : ''}`}
       aria-label={`${label}${amount ? `, ${amount} tokens wagered` : ''}${amount && working === false ? ', OFF — not working' : ''}${minimum ? `, minimum ${minimum.minimum} tokens required` : ''}${wagerLocked ? ', locked wager' : ''}`}
-      title={wagerLocked ? 'This bet cannot be removed until it resolves.' : placement ?? (amount && working === false ? 'Wager not working' : undefined)}
+      aria-description={placement ?? undefined}
       disabled={locked}
       aria-disabled={!!error || locked || undefined}
       onClick={() => !locked && onPlace(id)}

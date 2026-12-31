@@ -1,11 +1,11 @@
 import { useLayoutEffect, useRef, useState, type CSSProperties } from 'react';
 import { HistoryScrubber } from './HistoryScrubber';
 import { HOUSE_RULES } from '../../game/gameConfig';
-import { maxHistoryOffset, nextHistoryOffset, rollTone, type RollRecord } from '../../game/history';
+import { maxHistoryOffset, nextHistoryOffset, rollTone, isRollRecord, type HistoryRecord } from '../../game/history';
 
 const { visible, animationMs, gapPx } = HOUSE_RULES.history;
 
-export function RollHistory({ history }: { history: readonly RollRecord[] }) {
+export function RollHistory({ history }: { history: readonly HistoryRecord[] }) {
   const [offset, setOffset] = useState(0);
   const [moving, setMoving] = useState(false);
   const [pulse, setPulse] = useState<-1 | 1 | 0>(0);
@@ -92,8 +92,8 @@ export function RollHistory({ history }: { history: readonly RollRecord[] }) {
               className={`history-card ${record ? rollTone(record) : 'empty'}`}
               key={i}
               aria-hidden={i < index || i >= index + visible}
-              aria-label={record ? `Rolled ${record.total}` : 'Empty slot'}
-            >{record?.total ?? '—'}</span>;
+              aria-label={isRollRecord(record) ? `Rolled ${record.total}` : record ? 'Reset point' : 'Empty slot'}
+            >{isRollRecord(record) ? record.total : record ? <span>RESET<br />POINT</span> : '—'}</span>;
           })}
         </div>
       </div>

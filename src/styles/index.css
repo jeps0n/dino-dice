@@ -20,9 +20,11 @@
 @import './specialty.css';
 
 @import './controls.css';
+@import './preferences.css';
 
 @import './dialogs.css';
 @import './attract.css';
 @import './payments.css';
 
 @import "./mobile.css";
+@import './touch-targets.css';

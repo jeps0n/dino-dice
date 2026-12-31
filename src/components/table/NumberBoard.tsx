@@ -4,6 +4,8 @@ import { POINTS, type Point } from '../../game/gameConfig';
 import { numberBet, travelBet, travelOdds } from '../../game/bets';
 import { BetZone, type BetZoneProps } from './BetZone';
 import { BarIndicator } from './BarIndicator';
+import { PreferenceToggle } from '../machine/PreferenceToggle';
+import { useWagerLimitRegion } from '../../layout/useWagerLimitRegion';
 
 function TravelRow({ wrongSide, point, ...zone }: BetZoneProps & { wrongSide?: boolean; point: Point }) {
   const kind = wrongSide ? 'dont-come' : 'come';
@@ -29,8 +31,9 @@ function TravelRow({ wrongSide, point, ...zone }: BetZoneProps & { wrongSide?: b
 export function NumberBoard({ onResetPoint, onToggleLimits, ...zone }: BetZoneProps & { onResetPoint: () => void; onToggleLimits?: () => void }) {
   const { state } = zone;
   const resetAvailable = !zone.locked && canResetPoint(state);
+  const board = useWagerLimitRegion(!!onToggleLimits, resetAvailable);
   return (
-    <div className="number-board">
+    <div className="number-board" ref={board}>
       {POINTS.map(point => (
         <div className="number-column collection-frame" key={point} data-point={point}>
           <span className="puck-anchor" data-puck-anchor={point} aria-hidden="true" />
@@ -57,9 +60,10 @@ export function NumberBoard({ onResetPoint, onToggleLimits, ...zone }: BetZonePr
         )}
       </div>
       {onToggleLimits && (
-        <button type="button" className="wager-limit-toggle" aria-label="Show wager limits"
-          title="Wager limits: red minimum, green maximum, gold maximum win (including stake)"
-          aria-pressed={!!zone.showLimits} onClick={onToggleLimits} disabled={zone.locked}>?</button>
+        <div className="wager-limit-clearance">
+          <PreferenceToggle kind="wager-limit" enabled={!!zone.showLimits}
+            disabled={zone.locked} onToggle={onToggleLimits} />
+        </div>
       )}
       <PointPuck point={state.point} />
     </div>

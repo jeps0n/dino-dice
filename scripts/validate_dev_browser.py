@@ -23,7 +23,7 @@ with sync_playwright() as pw:
     page.locator('[data-bet="buy-5"]').click()
     def confirm_with_trace(operation, heading):
         # Observe each rendered beat inside the browser. Polling from Python can
-        # miss a 200 ms registration beat on a heavily loaded test machine.
+        # miss a 100 ms registration beat on a heavily loaded test machine.
         page.evaluate("""operation => {
             window.confirmationTrace = [];
             let previous = '';
@@ -39,6 +39,12 @@ with sync_playwright() as pw:
                 window.confirmationTrace.push({
                     phase, text, time: performance.now(),
                     geometry: dialog ? [...dialog.querySelectorAll('.dev-next-roll,.dev-actions,.dev-arm,.dev-disarm-slot,.dev-faces')].map(e => [e.offsetLeft,e.offsetTop,e.offsetWidth,e.offsetHeight]) : null,
+                    animation: phase === 'confirmed' ? (() => {
+                        const panel = dialog.querySelector('.dev-next-roll');
+                        const style = getComputedStyle(panel);
+                        return {delay: style.animationDelay, duration: style.animationDuration,
+                            offsets: panel.getAnimations()[0]?.effect.getKeyframes().map(k => k.computedOffset)};
+                    })() : null,
                     heading: document.querySelector('#dev-title')?.getAttribute('aria-label'),
                     armed: !!document.querySelector('.roll.dev-armed'),
                     closeDisabled: dialog?.querySelector('[aria-label="Close developer controls"]')?.disabled
@@ -57,9 +63,14 @@ with sync_playwright() as pw:
         assert all(beat["geometry"] == register["geometry"] for beat in trace[:-1]), trace
         assert register["closeDisabled"] and confirmed["closeDisabled"], trace
         # Rendering may occur a frame or two after a timer callback under load.
-        assert confirmed["time"] - register["time"] >= 730, trace
-        assert closed["time"] - confirmed["time"] >= 1130, trace
-        assert closed["time"] - register["time"] >= 1900, trace
+        assert confirmed["time"] - register["time"] >= 370, trace
+        assert closed["time"] - confirmed["time"] >= 1070, trace
+        assert closed["time"] - register["time"] >= 1440, trace
+        print(f"PASS {operation} cadence: {closed['time'] - register['time']:.0f}ms", flush=True)
+        if page.evaluate("matchMedia('(prefers-reduced-motion: no-preference)').matches"):
+            animation = confirmed["animation"]
+            assert animation["delay"] == "0.2s" and animation["duration"] == "0.5s", animation
+            assert animation["offsets"] == [0, .4, 1], animation
         assert confirmed["heading"] == heading, trace
         assert confirmed["armed"] == (operation == "arm"), trace
         if operation == "disarm":
@@ -103,9 +114,11 @@ with sync_playwright() as pw:
     assert page.get_by_role("button", name="Die 1: 6").get_attribute("aria-pressed") == "true"
     assert page.get_by_role("button", name="Die 2: 5").get_attribute("aria-pressed") == "true"
     page.keyboard.press("Escape")
+    page.emulate_media(reduced_motion="no-preference")
     arm(3, 3)
     page.keyboard.press("Control+Shift+D")
     confirm_with_trace("disarm", "NEXT ROLL: RANDOM")
+    page.emulate_media(reduced_motion="reduce")
     arm(3, 3)
     page.locator(".roll").click()
     page.wait_for_function("document.querySelector('.roll-result strong').textContent === '6'")

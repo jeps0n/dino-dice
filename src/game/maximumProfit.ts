@@ -9,6 +9,7 @@ import { propositionProfitMultiplier } from './settlement/specialty';
 import type { GameState } from './state';
 import { maximumWager } from './wagerLimits';
 import { postTokens } from './tokens';
+import { wagerFamily, winningStakePolicy } from './settlement/winningPolicy';
 
 /** Informational net profit at the configured stake limit, not a separate
  * settlement cap. The same paytables and commission math drive settlement. */
@@ -45,7 +46,8 @@ export function maximumPotentialProfit(state: GameState, id: BetId): number {
   return 0;
 }
 
-/** Total potential value including the stake, even when a winning stake stays on the table. */
+/** Maximum credited win: a retained stake is not part of the payout. */
 export function maximumPotentialReturn(state: GameState, id: BetId): number {
-  return postTokens(maximumWager(state, id) + maximumPotentialProfit(state, id));
+  const returnedStake = winningStakePolicy[wagerFamily(id)] === 'give' ? maximumWager(state, id) : 0;
+  return postTokens(returnedStake + maximumPotentialProfit(state, id));
 }

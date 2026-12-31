@@ -15,7 +15,7 @@
 }
 
 .puck-anchor {
-  top: calc(var(--puck-size) * -.81 + 5px);
+  top: calc(-1 * var(--point-clearance));
   left: 50%;
   transform: translateX(-50%);
   visibility: hidden;

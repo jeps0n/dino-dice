@@ -1,6 +1,7 @@
 import { cabinetBounds } from '../layout/cabinetCoordinates';
 import { createPortal } from 'react-dom';
 import { payoutDiscLabel } from './payoutLabels';
+import { WagerChipFace } from '../components/table/WagerChipFace';
 import { CenteredReadout } from '../components/machine/CenteredReadout';
 import { interpolatePosition, type Position } from './paymentGeometry';
 import { collectionTiming, type RollPresentation } from './rollPresentation';
@@ -18,9 +19,10 @@ export function PayoutTokens({ presentation, elapsed }: Props) {
   if (elapsed >= end) return null;
   const arrival = easeOut(progress(elapsed, PAYMENT_TIMING.arrivalMs));
   const collecting = easeOut(progress(elapsed - start, end - start));
-  const shell = document.querySelector('.app-shell');
+  const shell = document.querySelector<HTMLElement>('.app-shell');
   const frame = shell ? cabinetBounds(shell) : geometry.frame;
   const scale = frame.width / geometry.frame.width;
+  const artScale = shell?.offsetWidth ? frame.width / shell.offsetWidth : 1;
 
   function chip(key: string, amount: number, position: Position, stake: boolean) {
     if (amount <= 0) return null;
@@ -32,7 +34,10 @@ export function PayoutTokens({ presentation, elapsed }: Props) {
       width: size,
       height: size,
       fontSize: size * .48,
-    }} title={label}><CenteredReadout text={label} /></span>;
+    }}>
+      <WagerChipFace scale={artScale} profit={!stake} />
+      <CenteredReadout text={label} />
+    </span>;
   }
 
   return createPortal(

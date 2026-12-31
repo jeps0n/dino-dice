@@ -1,7 +1,7 @@
 import { paymentPlan } from '../../src/presentation/paymentPlan';
 import { describe, expect, it } from 'vitest';
 import { BET_IDS, numberBet, wagerTotal, type Wagers } from '../../src/game/bets';
-import { POINTS, type Point } from '../../src/game/gameConfig';
+import { type Point } from '../../src/game/gameConfig';
 import { type DicePair } from '../../src/game/dice';
 import { initialState, transition, type GameState } from '../../src/game/state';
 import { validateRoll } from '../../src/game/rules';

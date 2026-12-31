@@ -29,6 +29,7 @@ export function animatedWinningAmount(amount: number, elapsed: number): number {
 
 export function winningScale(elapsed: number): number {
   const growing = progress(elapsed, WIN_TIMING.growMs);
-  const shrinking = progress(elapsed - WIN_TIMING.countMs - WIN_TIMING.holdMs, WIN_TIMING.shrinkMs);
+  // Ease toward the fixed resting bounds before the final frame.
+  const shrinking = easeOut(progress(elapsed - WIN_TIMING.countMs - WIN_TIMING.holdMs, WIN_TIMING.shrinkMs));
   return 1 + (WIN_TIMING.maximumScale - 1) * Math.min(growing, 1 - shrinking);
 }

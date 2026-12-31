@@ -1,3 +1,4 @@
+import { TooltipButton } from './TooltipButton';
 import { PreviousRollMetrics } from './PreviousRollMetrics';
 import { TokenMeter } from './TokenMeter';
 import { TableLimitSummary } from './TableLimitSummary';
@@ -6,6 +7,8 @@ import type { Action, GameState } from '../../game/state';
 import { validateRoll } from '../../game/rules';
 import { displayedWorking } from '../../game/workingState';
 import { clearingAction } from '../../game/wagerRemoval';
+
+const WORKING_TOOLTIP = 'Applies to Place, Buy, Lay, Hardways, and Odds bets.';
 
 interface Props {
   state: GameState;
@@ -29,17 +32,16 @@ export function ControlDeck({ state, dispatch, onRoll, rolling, busy = rolling, 
             <span>Bets Are:</span>
             <strong className={working ? 'working-on' : ''}>{working ? 'ON' : 'OFF'}</strong>
           </div>
-          <button
+          <TooltipButton
+            tooltip={WORKING_TOOLTIP}
             className="working-toggle"
+            data-working={working}
             aria-label={`Turn ${working ? 'off' : 'on'} bets`}
-            title={state.workingOverride === null
-              ? 'Place, Buy and Hardways are off on the come-out. Lay works by default.'
-              : 'Applies to Place, Buy, Hardways, Lay and Odds. Line bets always work.'}
             disabled={busy}
             onClick={() => dispatch({ type: 'toggleWorking' })}
           >
             Turn {working ? 'Off' : 'On'} Bets
-          </button>
+          </TooltipButton>
         </div>
         <TokenMeter
           label="Total Wager"
@@ -70,8 +72,9 @@ export function ControlDeck({ state, dispatch, onRoll, rolling, busy = rolling, 
         >{clear.kind === 'last' ? 'Clear Last Bet' : 'Clear All Bets'}</button>
         <button
           className={`primary-button roll ${busy ? 'rolling-status' : ''} ${import.meta.env.DEV && devArmed ? 'dev-armed' : ''}`}
-          title={!valid ? message : undefined}
-          disabled={!valid || busy}
+          aria-description={!valid ? message : undefined}
+          aria-disabled={!valid || busy}
+          disabled={busy}
           onClick={onRoll}
         >{rolling ? 'Rolling…' : busy ? 'Paying…' : 'Roll'}</button>
       </div>

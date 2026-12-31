@@ -8,7 +8,7 @@ export const stagedTotal = (amounts: readonly number[]): number =>
 export function validateStagedTokens(amounts: readonly number[], pocket: number): string | null {
   if (!Array.isArray(amounts) || !amounts.length ||
     amounts.some(amount => !HOUSE_RULES.insertDenominations.some(value => value === amount))) {
-    return 'Select tokens to add.';
+    return 'No tokens selected.';
   }
   const total = stagedTotal(amounts);
   if (!Number.isSafeInteger(total) || total > pocket) return 'Not enough Pocket Tokens.';

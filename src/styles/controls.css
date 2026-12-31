@@ -17,6 +17,10 @@
   border-color: var(--secondary-button-edge);
 }
 
+.pocket-access, .pocket-all, .working-toggle, .clear {
+  height: var(--secondary-control-height);
+}
+
 .pocket-access {
   font-size: 13px;
   color: var(--fossil-ivory);
@@ -42,7 +46,7 @@
   border-color: var(--accent);
 }
 
-.primary-button:hover:not(:disabled) {
+.primary-button:hover:not(:disabled):not([aria-disabled="true"]) {
   background: #ffdb9e;
 }
 
@@ -50,7 +54,6 @@
   width: 180px;
   flex: 0 0 180px;
   padding-inline: 5px;
-  height: 34px;
   font-size: var(--secondary-action-size);
 }
 
@@ -98,12 +101,20 @@
 }
 
 .balance-deck {
-  gap: var(--balance-gap);
+  display: grid;
+  grid-template-columns: var(--working-control-width) var(--meter-width) minmax(0, var(--previous-metrics-width));
+  column-gap: var(--balance-gap);
+}
+
+.balance, .working-control, .previous-roll-metric {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
 }
 
 .balance {
-  display: flex;
-  flex-direction: column;
+  gap: var(--label-control-gap);
   min-width: 0;
   white-space: nowrap;
 }
@@ -112,10 +123,17 @@
   color: var(--muted);
   font-size: clamp(9px,calc(var(--unit-x) * .82),12px);
   letter-spacing: .8px;
+  line-height: 1;
+}
+
+/* A complete meter fits the fixed header without reducing its display or gap. */
+.balance .control-label, .working-readout {
+  line-height: min(1em, calc(var(--machine-header-height) - var(--readout-height) - var(--label-control-gap)));
 }
 
 .balance strong {
-  height: 28px;
+  width: 100%;
+  height: var(--readout-height);
   padding-inline: 5px;
   font-size: 21px;
   font-weight: 750;
@@ -127,8 +145,11 @@
   text-align: center;
 }
 
-.game-tokens {
-  transform: translateY(-5px);
+.header-balances {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-width: 0;
 }
 
 .game-tokens strong {
@@ -142,10 +163,8 @@
 }
 
 .working-control {
-  display: grid;
-  justify-items: center;
+  gap: var(--label-control-gap);
   width: var(--working-control-width);
-  gap: 2px;
   flex: none;
 }
 
@@ -160,7 +179,7 @@
 
 .working-readout strong {
   text-align: left;
-  color: var(--off-bg);
+  color: var(--roll-red);
 }
 
 .working-readout .working-on {
@@ -169,10 +188,14 @@
 
 .working-toggle {
   width: var(--working-control-width);
-  height: 34px;
   padding: 4px 7px;
   font-size: var(--secondary-action-size);
   line-height: 1;
+}
+
+.working-toggle[data-working="false"] {
+  --button-fill: var(--purple-detail);
+  color: var(--fossil-ivory);
 }
 
 .chip-picker {
@@ -211,7 +234,7 @@
 }
 
 .chip[data-value="100"] {
-  --chip-color: #212528;
+  --chip-color: var(--chip-charcoal);
   --chip-text: white;
   --chip-edge: #c9cbd2;
 }
@@ -228,7 +251,6 @@
 
 .clear {
   width: var(--clear-width);
-  height: 34px;
   padding: 4px 5px;
   font-size: var(--secondary-action-size);
 }
@@ -250,7 +272,7 @@
   font-weight: 900;
 }
 
-.gameplay-action:hover:not(:disabled), .roll:hover:not(:disabled) {
+.gameplay-action:hover:not(:disabled), .roll:hover:not(:disabled):not([aria-disabled="true"]) {
   background: color-mix(in srgb,var(--roll-fill) 80%,var(--purple-master));
 }
 
@@ -258,7 +280,8 @@
   font-size: calc(var(--roll-label-size) * .67);
 }
 
-.roll:disabled {
+.roll:disabled, .roll[aria-disabled="true"] {
+  cursor: not-allowed;
   opacity: .55;
 }
 
@@ -272,15 +295,14 @@
 .previous-roll-metrics {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 6px;
+  align-items: center;
+  column-gap: 6px;
   flex: 1;
   min-width: 0;
   max-width: var(--previous-metrics-width);
 }
 
 .previous-roll-metric {
-  display: flex;
-  flex-direction: column;
   min-width: 0;
   text-align: center;
   white-space: nowrap;
@@ -293,7 +315,8 @@
 .previous-roll-metric strong {
   display: grid;
   place-items: center;
-  height: 28px;
+  width: 100%;
+  height: var(--readout-height);
   padding-inline: 2px;
   overflow: hidden;
   font-size: 15px;
