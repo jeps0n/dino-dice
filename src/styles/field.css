@@ -28,11 +28,21 @@
 }
 
 .field-numbers {
+  /* Center the numbered row in the band above the fixed FIELD/token axis,
+     capped by the premium stack and the fixed wager token clearance. */
+  position: absolute;
+  left: 50%;
+  top: clamp(0px,
+    calc((var(--field-title-y) - var(--primary-label-size) / 2 - var(--field-circle)) / 2),
+    max(0px, min(
+      calc(100% - var(--field-circle) - var(--field-arch-depth) - 3px - var(--clarifier-size) * 1.05),
+      calc(var(--field-title-y) - var(--token-size) / 2 - var(--field-circle) - var(--field-arch-depth) - 1px))));
+  transform: translateX(-50%);
   display: flex;
   width: calc(100% - 2 * clamp(14px, calc(var(--unit-x) * 2), 28px));
   margin: 0 auto;
   justify-content: space-between;
-  align-items: start;
+  align-items: flex-start;
   gap: 1px;
   font-size: var(--table-number-size);
   color: var(--field-ivory);
@@ -67,7 +77,8 @@
   fill: currentColor;
   font-size: 62.89px;
   font-weight: var(--weight-wager);
-  font-variant-numeric: tabular-nums;
+  font-variant-numeric: normal;
+  font-kerning: none;
 }
 
 .field-entry.premium .field-number::before {
@@ -104,4 +115,5 @@
 
 .field-entry small {
   color: var(--fossil-gold);
+  white-space: nowrap;
 }

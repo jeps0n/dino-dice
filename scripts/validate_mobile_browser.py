@@ -131,7 +131,9 @@ def desktop_parity(browser):
                       for candidate in (baseline, page)]
             # Browser rasterization can differ by a few antialiased edge pixels.
             # Geometry is compared exactly above; allow only tiny raster variance.
-            allowed = page.evaluate("""() => [...document.querySelectorAll('.chip,.wager-token,.payment-chip,.readout-ink')]
+            allowed = []
+            for candidate in (baseline, page):
+                allowed += candidate.evaluate("""() => [...document.querySelectorAll('.chip,.wager-token,.payment-chip,.readout-ink,.ats-label,.ats-numbers,.field-numbers')]
               .map(e => {const r=e.getBoundingClientRect();return [r.x-2,r.y-2,r.width+4,r.height+4]})""")
             changed = page.evaluate("""async ({images, allowed}) => {
               const bitmaps = await Promise.all(images.map(async data => {

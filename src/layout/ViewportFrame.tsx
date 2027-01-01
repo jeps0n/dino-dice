@@ -86,7 +86,7 @@ export function ViewportFrame({ children, overlays, embedded = false }: { childr
     '--outer-header-gap': `${OUTER_HEADER.total - OUTER_HEADER.height}px`,
     '--unit-x': `${fit.logicalWidth / 100}px`,
     '--unit-y': `${fit.logicalHeight / 100}px`,
-    '--dialog-scale': fit.modalScale,
+    ...('modalScale' in fit ? { '--dialog-scale': fit.modalScale } : {}),
     ...(embedded ? {
       '--exit-size': `${MOBILE_EXIT.size}px`,
       '--exit-gap': `${MOBILE_EXIT.gap}px`,

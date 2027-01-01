@@ -126,6 +126,8 @@ with sync_playwright() as pw:
     assert dialog.get_by_role("button", name="1 times odds, 3 tokens").is_enabled()
     assert dialog.get_by_role("button", name="2 times odds, 6 tokens").is_disabled()
     assert dialog.get_by_role("button", name="3 times odds, 9 tokens").is_disabled()
+    assert "Not enough Game Tokens." not in dialog.inner_text()
+    assert dialog.get_by_role("button", name="2 times odds, 6 tokens").get_attribute("aria-description") == "Not enough Game Tokens."
     dialog.get_by_role("button", name="1 times odds, 3 tokens").click()
     assert balance(page) == "0.00"
     assert page.locator('[data-bet="dont-pass-odds"] .token-value').inner_text() == "3"

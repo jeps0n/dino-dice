@@ -132,7 +132,7 @@
 
 /* The pocket is independent of the playing surface's orientation and scale. */
 .mobile-cabinet .pocket-dialog {
-  transform: translate(-50%, -50%) scale(var(--dialog-scale));
+  transform: translate(-50%, -50%) scale(var(--pocket-scale, 1));
   overflow: clip;
 }
 
@@ -181,6 +181,12 @@
     height: var(--mobile-visible-width, 100vw);
     transform: translate(-50%, -50%) rotate(-90deg);
   }
+}
+
+/* The engraved faces already identify these wagers. Removing only the
+   redundant total leaves the existing two print sizes and token anchors intact. */
+.mobile-cabinet .engraved-region .engraved-total {
+  display: none;
 }
 
 /* Keep the launch controls together even in very short landscape browsers. */

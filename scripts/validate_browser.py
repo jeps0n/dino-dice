@@ -195,7 +195,8 @@ GEOMETRY = """() => {
   const gaps = [...document.querySelectorAll('.surface .engraved-pair:not(.hop-sevens .engraved-pair)')].map(e => getComputedStyle(e).gap);
   if (new Set(gaps).size !== 1) errors.push('Printed dice gaps differ');
   for (const e of document.querySelectorAll('.prop-cell .engraved-pair')) {
-    const zone = e.closest('.bet-zone'), number = e.nextElementSibling;
+    const zone = e.closest('.bet-zone'), total = e.nextElementSibling;
+    const number = total && getComputedStyle(total).display !== 'none' ? total : null;
     if (zone.closest('.hop-sevens')) {
       const token = zone.querySelector('.wager-token');
       for (const mark of [...e.children, zone.querySelector('.payout-label')]) {
@@ -204,6 +205,9 @@ GEOMETRY = """() => {
       }
       continue;
     }
+    const payout = zone.querySelector('.payout-label');
+    if (payout && (!contained(rect(zone), rect(payout)) || rect(payout).top < rect(e).bottom - .5))
+      errors.push(zone.dataset.bet + ': payout print clips or crowds dice');
     if (number && (rect(number).top <= rect(e).bottom || !contained(rect(zone), rect(number))))
       errors.push(zone.dataset.bet + ': stacked printed dice clearance');
     const token = zone.querySelector('.wager-token');
@@ -369,15 +373,15 @@ GEOMETRY = """() => {
       errors.push('FIELD arch asymmetry');
   }
   for (const text of document.querySelectorAll('.field-glyph text')) {
-    const matrix = text.getCTM(), svg = text.ownerSVGElement;
+    const matrix = text.transform.baseVal.consolidate().matrix, svg = text.ownerSVGElement;
     const canvas = document.createElement('canvas').getContext('2d');
     const style=getComputedStyle(text);
     canvas.font = `${style.fontWeight} ${style.fontSize} ${style.fontFamily}`;
+    canvas.fontKerning = 'none';
     const ink=canvas.measureText(text.textContent);
-    const center = new DOMPoint((ink.actualBoundingBoxRight-ink.actualBoundingBoxLeft)/2,
+    const center = new DOMPoint((ink.actualBoundingBoxRight-ink.actualBoundingBoxLeft+text.getComputedTextLength()-ink.width)/2,
                                 (ink.actualBoundingBoxDescent-ink.actualBoundingBoxAscent)/2).matrixTransform(matrix);
-    const expected = new DOMPoint(50,50).matrixTransform(svg.getCTM());
-    if (Math.hypot(center.x-expected.x,center.y-expected.y)>1)
+    if (Math.hypot(center.x-50,center.y-50) * rect(svg).width / 100 > 1)
       errors.push('FIELD glyph not centered');
   }
   const circles = [...document.querySelectorAll('.field-entry.premium .field-number')].map(rect);

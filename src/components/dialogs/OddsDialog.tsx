@@ -49,6 +49,7 @@ export function OddsDialog({ offer, choices, onFinish, active = true }: Props) {
   }, [offer, active]);
 
   const name = wagerLabel(offer.id).replace(/ Odds$/, '');
+  const restrictions = choices.filter(choice => choice.error && choice.error !== 'Not enough Game Tokens.');
   return (
     <dialog ref={ref} className="odds-dialog" aria-labelledby="odds-title"
       onCancel={event => { event.preventDefault(); complete(); }}>
@@ -72,10 +73,10 @@ export function OddsDialog({ offer, choices, onFinish, active = true }: Props) {
           <span aria-hidden="true">&nbsp;</span>
         </div>
       </div>
-      {choices.some(choice => choice.error) && (
+      {restrictions.length > 0 && (
         <div className="odds-restrictions">
-          {Array.from(new Set(choices.flatMap(choice => choice.error ? [choice.error] : []))).map(error => (
-            <p key={error}>{choices.filter(choice => choice.error === error).map(choice => `${choice.multiplier}×`).join(', ')}: {error}</p>
+          {Array.from(new Set(restrictions.flatMap(choice => choice.error ? [choice.error] : []))).map(error => (
+            <p key={error}>{restrictions.filter(choice => choice.error === error).map(choice => `${choice.multiplier}×`).join(', ')}: {error}</p>
           ))}
         </div>
       )}

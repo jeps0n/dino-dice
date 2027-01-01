@@ -9,13 +9,30 @@ export const VIEWPORT = {
   maximumDialogHeight: 520,
 } as const;
 
+function dialogScale(width: number, height: number) {
+  return Math.min(1, Math.max(1, width - 16) / VIEWPORT.maximumDialogWidth,
+    Math.max(1, height - 16) / VIEWPORT.maximumDialogHeight);
+}
+
+/** Dialogs use the current orientation's stable safe area, never the cabinet's
+ * accumulated orientation envelope. Pocket stays upright; other dialogs turn
+ * with the landscape playing surface. The visible rectangle remains a cap. */
+export function fitMobileDialogs(width: number, height: number, stable?: { width: number; height: number }) {
+  const sameOrientation = stable && stable.width > 0 && stable.height > 0
+    && (stable.width < stable.height) === (width < height);
+  const w = Math.min(width, sameOrientation ? stable.width : width);
+  const h = Math.min(height, sameOrientation ? stable.height : height);
+  const landscape = landscapeDimensions(w, h);
+  return { pocket: dialogScale(w, h), landscape: dialogScale(landscape.width, landscape.height) };
+}
+
 export function fitViewport(width: number, height: number) {
   const availableWidth = Math.max(1, Math.min(VIEWPORT.maximumWidth, width * (width < 1100 ? .94 : .88)));
   const availableHeight = Math.max(1, Math.min(VIEWPORT.maximumHeight, height - 32));
   const scale = Math.min(1, availableWidth / VIEWPORT.minimumWidth, availableHeight / VIEWPORT.minimumHeight);
   const logicalWidth = Math.min(VIEWPORT.maximumWidth, availableWidth / scale);
   const logicalHeight = Math.min(VIEWPORT.maximumHeight, availableHeight / scale);
-  const modalScale = Math.min(1, Math.max(1, width - 16) / VIEWPORT.maximumDialogWidth, Math.max(1, height - 16) / VIEWPORT.maximumDialogHeight);
+  const modalScale = dialogScale(width, height);
   return {
     logicalWidth, logicalHeight, scale, modalScale,
     renderedWidth: logicalWidth * scale, renderedHeight: logicalHeight * scale,
@@ -76,7 +93,6 @@ export function fitMobileViewport(width: number, height: number, commonEnvelope?
     logicalWidth: MOBILE_CABINET.width,
     logicalHeight: MOBILE_CABINET.height,
     scale,
-    modalScale: fitViewport(fitWidth, fitHeight).modalScale,
     renderedWidth: MOBILE_CABINET.width * scale,
     renderedHeight: MOBILE_CABINET.height * scale,
   };

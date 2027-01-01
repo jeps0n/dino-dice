@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { fitViewport, fitMobileViewport, MOBILE_EXIT, OUTER_HEADER, MOBILE_CABINET, VIEWPORT, commonMobileEnvelope } from '../../src/layout/viewport';
+import { fitViewport, fitMobileViewport, fitMobileDialogs, MOBILE_EXIT, OUTER_HEADER, MOBILE_CABINET, VIEWPORT, commonMobileEnvelope } from '../../src/layout/viewport';
 
 const VIEWPORTS = [
   [1920, 1149], [1920, 928], [1920, 1080], [1440, 900], [1366, 768],
@@ -118,13 +118,35 @@ describe('Ordinary browser cabinet fit', () => {
   });
 });
 
-describe('Shared mobile dialog scale', () => {
-  it('fits both orientations at the same scale, including unequal usable bounds', () => {
+describe('Independent mobile dialog fit', () => {
+  it('fits upright Pocket and landscape dialogs in their own orientation', () => {
+    const landscape = fitMobileDialogs(832, 360);
+    const portrait = fitMobileDialogs(360, 832);
+    expect(landscape.landscape).toBe(portrait.landscape);
+    expect(portrait.pocket).toBeGreaterThan(landscape.pocket);
+    expect(portrait.pocket * VIEWPORT.maximumDialogWidth).toBeLessThan(360);
+    expect(portrait.pocket * VIEWPORT.maximumDialogHeight).toBeLessThan(832);
+  });
+
+  it('does not shrink when browser chrome expands the visible rectangle', () => {
+    const stable = { width: 440, height: 752 };
+    expect(fitMobileDialogs(440, 956, stable)).toEqual(fitMobileDialogs(440, 752, stable));
+  });
+
+  it('fits a genuinely narrower visible rectangle and recovers independently', () => {
+    const stable = { width: 440, height: 752 };
+    const normal = fitMobileDialogs(440, 800, stable);
+    expect(fitMobileDialogs(320, 700, stable).pocket).toBeLessThan(normal.pocket);
+    expect(fitMobileDialogs(440, 800, stable)).toEqual(normal);
+  });
+
+  it('ignores stale bounds from the other orientation', () => {
+    expect(fitMobileDialogs(440, 752, { width: 832, height: 360 })).toEqual(fitMobileDialogs(440, 752));
+  });
+
+  it('does not inherit the smaller cabinet envelope from another orientation', () => {
     const envelope = commonMobileEnvelope([{ width: 832, height: 360 }, { width: 440, height: 752 }])!;
-    const a = fitMobileViewport(832, 360, envelope);
-    const b = fitMobileViewport(440, 752, envelope);
-    expect(a.modalScale).toBe(b.modalScale);
-    expect(a.modalScale * VIEWPORT.maximumDialogHeight).toBeLessThan(360);
-    expect(a.modalScale * VIEWPORT.maximumDialogWidth).toBeLessThan(360);
+    expect(fitMobileViewport(440, 956, envelope).scale).toBeLessThan(fitMobileViewport(440, 956).scale);
+    expect(fitMobileDialogs(440, 752).pocket).toBeCloseTo(424 / 460);
   });
 });

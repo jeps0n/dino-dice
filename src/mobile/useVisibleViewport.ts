@@ -1,5 +1,6 @@
 import { useLayoutEffect, useRef } from 'react';
 import { installTouchActivation } from './touchActivation';
+import { fitMobileDialogs } from '../layout/viewport';
 
 /** Read the current visible rectangle; never retain a historical minimum. */
 export function useVisibleViewport() {
@@ -14,6 +15,8 @@ export function useVisibleViewport() {
     const gestureEvents = ['selectstart', 'gesturestart', 'gesturechange', 'gestureend'];
     for (const event of gestureEvents) element.addEventListener(event, preventGesture, { passive: false });
 
+    const safe = element.querySelector<HTMLElement>('.mobile-safe-area');
+    const stable = element.querySelector<HTMLElement>('.mobile-stable-area');
     let frame = 0;
     const update = () => {
       if (document.hidden) return;
@@ -29,6 +32,12 @@ export function useVisibleViewport() {
       element.style.setProperty('--mobile-visible-height', `${height}px`);
       element.style.setProperty('--mobile-visible-left', `${useVisual ? viewport.offsetLeft : 0}px`);
       element.style.setProperty('--mobile-visible-top', `${useVisual ? viewport.offsetTop : 0}px`);
+      // Read the same physical rectangle used to center the dialog. Set both
+      // scales together before paint, independent of the cabinet observer.
+      const fit = fitMobileDialogs(safe?.clientWidth ?? width, safe?.clientHeight ?? height,
+        stable ? { width: stable.clientWidth, height: stable.clientHeight } : undefined);
+      element.style.setProperty('--pocket-scale', String(fit.pocket));
+      element.style.setProperty('--dialog-scale', String(fit.landscape));
     };
 
     const schedule = () => {
@@ -37,6 +46,9 @@ export function useVisibleViewport() {
     };
 
     update();
+    const observer = new ResizeObserver(update);
+    if (safe) observer.observe(safe);
+    if (stable) observer.observe(stable);
     viewport?.addEventListener('resize', schedule);
     viewport?.addEventListener('scroll', schedule);
     window.addEventListener('resize', schedule);
@@ -47,6 +59,7 @@ export function useVisibleViewport() {
     window.addEventListener('focus', schedule);
 
     return () => {
+      observer.disconnect();
       removeTouchActivation();
       cancelAnimationFrame(frame);
       for (const event of gestureEvents) element.removeEventListener(event, preventGesture);

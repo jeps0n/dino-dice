@@ -1,6 +1,6 @@
 import { Fragment, useLayoutEffect, useRef, type CSSProperties } from 'react';
 import { HOUSE_RULES } from '../../game/gameConfig';
-import { fieldArchPosition } from '../../layout/fieldGeometry';
+import { fieldArchPosition, fieldInkCenter } from '../../layout/fieldGeometry';
 
 const NUMBERS = HOUSE_RULES.field.winningTotals;
 const POSITION_COUNT = NUMBERS.length * 2 - 1;
@@ -15,14 +15,36 @@ function FieldGlyph({ number }: { number: number }) {
   useLayoutEffect(() => {
     const text = glyph.current;
     if (!text) return;
+    const canvas = document.createElement('canvas');
+    canvas.width = canvas.height = 256;
+    const context = canvas.getContext('2d', { willReadFrequently: true });
+    const sampleScale = 2, originX = 24, originY = 80;
     const center = () => {
-      const context = document.createElement('canvas').getContext('2d');
       if (!context) return;
       const style = getComputedStyle(text);
       context.font = `${style.fontWeight} ${style.fontSize} ${style.fontFamily}`;
+      context.fontKerning = 'none';
       const ink = context.measureText(String(number));
-      const x = 50 + (ink.actualBoundingBoxLeft - ink.actualBoundingBoxRight) / 2;
-      const y = 50 + (ink.actualBoundingBoxAscent - ink.actualBoundingBoxDescent) / 2;
+      // SVG and canvas must use the same numeric variant. Compensate for any
+      // residual advance-width difference between the two shaping contexts.
+      const advance = text.getComputedTextLength();
+      const bounds = text.getBBox();
+      let painted: ReturnType<typeof fieldInkCenter> = null;
+      try {
+        context.setTransform(1, 0, 0, 1, 0, 0);
+        context.clearRect(0, 0, canvas.width, canvas.height);
+        context.scale(sampleScale, sampleScale);
+        context.fillText(String(number), originX, originY);
+        painted = fieldInkCenter(context.getImageData(0, 0, canvas.width, canvas.height).data,
+          canvas.width, canvas.height, sampleScale, originX, originY);
+      } catch {
+        // Restricted canvas readback still has a metric-based fallback.
+      }
+      const inkX = (painted?.x ?? (ink.actualBoundingBoxRight - ink.actualBoundingBoxLeft) / 2)
+        + (advance - ink.width) / 2;
+      const inkY = painted?.y ?? (ink.actualBoundingBoxDescent - ink.actualBoundingBoxAscent) / 2;
+      const x = 50 - (Number.isFinite(inkX) ? inkX : bounds.x + bounds.width / 2);
+      const y = 50 - (Number.isFinite(inkY) ? inkY : bounds.y + bounds.height / 2);
       text.setAttribute('transform', `translate(${x} ${y})`);
     };
     center();

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { fieldArchPosition } from '../../src/layout/fieldGeometry';
+import { fieldArchPosition, fieldInkCenter } from '../../src/layout/fieldGeometry';
 
 describe('FIELD geometry', () => {
   it('mirrors all thirteen FIELD element centers', () => {
@@ -8,5 +8,20 @@ describe('FIELD geometry', () => {
     }
     expect(fieldArchPosition(6, 13)).toBe(0);
     expect(fieldArchPosition(0, 13)).toBe(1);
+  });
+});
+
+describe('Field ink sampling', () => {
+  it('centers visible ink independently of its advance box', () => {
+    const pixels = new Uint8ClampedArray(10 * 10 * 4);
+    for (let y = 2; y <= 5; y++) for (let x = 3; x <= 6; x++) pixels[(y * 10 + x) * 4 + 3] = 255;
+    expect(fieldInkCenter(pixels, 10, 10, 2, 1, 1)).toEqual({ x: 1.5, y: 1 });
+  });
+
+  it('rejects missing or edge-touching samples', () => {
+    const pixels = new Uint8ClampedArray(4 * 4 * 4);
+    expect(fieldInkCenter(pixels, 4, 4, 2, 1, 1)).toBeNull();
+    pixels[3] = 255;
+    expect(fieldInkCenter(pixels, 4, 4, 2, 1, 1)).toBeNull();
   });
 });
