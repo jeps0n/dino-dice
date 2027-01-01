@@ -42,6 +42,30 @@ AUDIT = """async mobile => {
       if(mobile)check(print[id].clearance>=.4,id+' inadequate print breathing room');
     }
   }
+  if(mobile){
+    for(const z of document.querySelectorAll('.prop-strip:has(.payout-label)')){
+      const l=z.querySelector('.zone-label'), [name,payout]=l.children;
+      const b=r(z), a=r(name), p=r(payout);
+      check(getComputedStyle(l).flexDirection==='row',z.dataset.bet+' horizontal print');
+      check(Math.abs(xy(l)[0]-(b.left+b.right)/2)<.5*scale &&
+        Math.abs(xy(l)[1]-(b.top+b.bottom)/2)<.5*scale,z.dataset.bet+' group centered');
+      check(Math.abs((a.top+a.bottom)-(p.top+p.bottom))<.5*scale &&
+        a.right<=p.left && within(a,b)&&within(p,b),z.dataset.bet+' inline containment');
+    }
+    const hops=[...document.querySelectorAll('.hop-panel .engraved-region')];
+    if(hops.length){
+      const shared=hops.find(z=>!z.closest('.hop-sevens'));
+      const pairStyle=getComputedStyle(shared.querySelector('.engraved-pair'));
+      for(const z of hops){
+        const pair=z.querySelector('.engraved-pair'), l=z.querySelector('.zone-label');
+        check(getComputedStyle(pair).gap===pairStyle.gap &&
+          getComputedStyle(l).display==='flex' && getComputedStyle(l).flexDirection==='column' &&
+          getComputedStyle(l).gap===getComputedStyle(shared.querySelector('.zone-label')).gap,
+          z.dataset.bet+' shared Hop print arrangement');
+        if(z.closest('.hop-sevens'))check(Math.abs(xy(pair)[0]-xy(z)[0])<.5*scale,z.dataset.bet+' centered dice');
+      }
+    }
+  }
   const title=document.querySelector('.field .zone-label>strong'), fieldZone=title.closest('.bet-zone');
   const entries=[...document.querySelector('.field-numbers').children];
   const fieldToken=fieldZone.querySelector('.wager-token');
@@ -93,9 +117,21 @@ BASE_PRINT = """async () => {
     payout:getComputedStyle(z.querySelector('.payout-label')).fontSize
   }]));
 }"""
+PRINT_LAYOUT = """async () => {
+  const {cabinetBounds} = await import('/src/layout/cabinetCoordinates.ts');
+  return Object.fromEntries([...document.querySelectorAll('.prop-cell')].map(z=>[z.dataset.bet,
+    [...z.querySelectorAll('.zone-label,.zone-label>*,.engraved-die')].map(e=>{
+      const s=getComputedStyle(e),r=cabinetBounds(e);
+      return {font:[s.fontFamily,s.fontSize,s.fontWeight,s.letterSpacing,s.lineHeight,s.color],
+        box:[r.x,r.y,r.width,r.height]};
+    })]));
+}"""
 MODAL = """() => {
  const d=document.querySelector('.pocket-dialog'), s=document.querySelector('.mobile-safe-area');
- const r=d.getBoundingClientRect(), b=s.getBoundingClientRect();
+ const r=d.getBoundingClientRect(), i=getComputedStyle(s), v=visualViewport;
+ const left=v.offsetLeft+parseFloat(i.left), top=v.offsetTop+parseFloat(i.top);
+ const b={left,top,right:v.offsetLeft+v.width-parseFloat(i.right),
+    bottom:v.offsetTop+v.height-parseFloat(i.bottom)};
  const m=new DOMMatrix(getComputedStyle(d).transform);
  return {w:r.width,h:r.height,scale:m.a,logicalWidth:d.offsetWidth,logicalHeight:d.offsetHeight,
   center:Math.max(Math.abs(r.left+r.right-b.left-b.right),Math.abs(r.top+r.bottom-b.top-b.bottom))/2,
@@ -119,17 +155,57 @@ def create_page(browser, name, url, width, height, mobile):
 
 def modal_check(p, name):
     p.get_by_role("button",name="My Pocket",exact=True).click()
+    p.evaluate("() => new Promise(r=>requestAnimationFrame(()=>requestAnimationFrame(r)))")
     a=p.evaluate(MODAL)
     p.wait_for_timeout(450)
     b=p.evaluate(MODAL)
     assert a["contained"] and b["contained"] and max(a["center"],b["center"])<1.5,(name,a,b)
     assert abs(a["w"]-b["w"])<.5,(name,a,b)
+    assert abs(a["scale"]-b["scale"])<.001,(name,a,b)
     p.get_by_role("button",name="Close pocket").click()
     p.get_by_role("button",name="My Pocket",exact=True).click()
+    p.evaluate("() => new Promise(r=>requestAnimationFrame(()=>requestAnimationFrame(r)))")
     c=p.evaluate(MODAL)
     assert abs(c["w"]-b["w"])<.5,(name,b,c)
     p.get_by_role("button",name="Close pocket").click()
     return round(b["w"],2)
+
+def fresh_open_rotation(browser,name):
+    # First ever opening, then rotate while the native modal remains open.
+    options={"viewport":{"width":440,"height":956},"user_agent":IPHONE,
+             "device_scale_factor":1,"reduced_motion":"reduce"}
+    if name!="firefox":options.update(is_mobile=True,has_touch=True)
+    p=browser.new_page(**options)
+    p.add_init_script(FALLBACK)
+    p.goto(URL)
+    p.get_by_role("button",name="My Pocket",exact=True).click()
+    def measured():
+        p.evaluate("() => new Promise(r=>requestAnimationFrame(()=>requestAnimationFrame(r)))")
+        a=p.evaluate(MODAL)
+        p.wait_for_timeout(300)
+        b=p.evaluate(MODAL)
+        assert a["contained"] and b["contained"] and max(a["center"],b["center"])<.5,(name,a,b)
+        assert abs(a["w"]-b["w"])<.5,(name,a,b)
+        return b["w"]
+    first=measured()
+    assert abs(first-424)<.5,(name,first)
+    p.set_viewport_size({"width":832,"height":360})
+    landscape=measured()
+    p.set_viewport_size({"width":440,"height":956})
+    last=measured()
+    assert abs(first-last)<.5,(name,first,last)
+    if name=="chromium":
+        # Change actual browser scale (rather than merely replacing API getters).
+        cdp=p.context.new_cdp_session(p)
+        cdp.send("Emulation.setPageScaleFactor",{"pageScaleFactor":1.25})
+        zoomed=measured()
+        assert abs(zoomed-336)<.5,(name,zoomed)
+        cdp.send("Emulation.setPageScaleFactor",{"pageScaleFactor":1})
+        assert abs(measured()-first)<.5
+    p.get_by_role("button",name="Close pocket").click()
+    print(f"PASS {name} fresh open and continuous rotation {first:.2f}/{landscape:.2f}/{last:.2f}px",flush=True)
+    p.close()
+
 
 def run(browser,name):
     for width,height,mobile in [(1440,900,False),(800,600,False),(956,440,True),(440,956,True),(844,390,True),(390,844,True)]:
@@ -150,12 +226,19 @@ def run(browser,name):
                 for id, anchor in now["anchors"].items():
                     for kind in ("stake","profit"):
                         assert distance(anchor[kind],old["anchors"][id][kind])<.35,(name,width,height,id,kind,anchor,old["anchors"][id])
+                for id, rect in now["regions"].items():
+                    assert all(abs(a-b)<.35 for a,b in zip(rect,old["regions"][id])),(id,rect,old["regions"][id])
+                current_print,old_print=p.evaluate(PRINT_LAYOUT),base.evaluate(PRINT_LAYOUT)
+                for id, marks in current_print.items():
+                    assert [x["font"] for x in marks]==[x["font"] for x in old_print[id]],(id,marks,old_print[id])
+                    if not mobile:
+                        assert all(abs(a-b)<.35 for x,y in zip(marks,old_print[id]) for a,b in zip(x["box"],y["box"])),(id,marks,old_print[id])
                 print_before=base.evaluate(BASE_PRINT)
                 for id, marks in result["print"].items():
                     assert marks["payout"]==print_before[id]["payout"],(id,marks)
                     assert all(abs(a-b)<.1 for pair,previous in zip(marks["dice"],print_before[id]["dice"]) for a,b in zip(pair,previous)),(id,marks,print_before[id])
             # Real wager placements on both tab families (including split Hop 7).
-            for id in (("hard-6","horn-12","field","bonus-small") if tab==TABS[0] else ("hop-1-6","hop-3-3")):
+            for id in (("hard-6","horn-12","field","bonus-small","any-seven","any-craps") if tab==TABS[0] else ("hop-1-6","hop-2-5","hop-3-4","hop-3-3")):
                 click(p,id)
                 assert p.locator(f'[data-bet="{id}"] .wager-token').count()==1,(name,id)
             occupied=p.evaluate(AUDIT,mobile)
@@ -178,7 +261,30 @@ def run(browser,name):
     last=modal_check(p,name)
     assert abs(first-last)<.5,(name,first,last)
     print(f"PASS {name} Pocket portrait/landscape/portrait {first}/{landscape}/{last}px",flush=True)
+    # A conflicting same-orientation stable probe must not control Pocket.
+    p.evaluate("document.querySelector('.mobile-stable-area').style.width='320px'")
+    p.wait_for_timeout(150)
+    conflict=modal_check(p,name)
+    assert abs(conflict-first)<.5,(name,first,conflict)
+    p.evaluate("document.querySelector('.mobile-stable-area').style.removeProperty('width')")
+    p.evaluate("""() => {
+      const e=document.querySelector('.mobile-experience');
+      for(const [side,value] of Object.entries({left:12,right:4,top:22,bottom:8}))
+        e.style.setProperty('--mobile-safe-'+side,value+'px');
+      const v=window.testVisualViewport=visualViewport;
+      for(const [key,value] of Object.entries({width:350,height:740,offsetLeft:20,offsetTop:40,scale:1.25}))
+        Object.defineProperty(v,key,{configurable:true,get:()=>value});
+      v.dispatchEvent(new Event('resize'));
+    }""")
+    p.wait_for_timeout(150)
+    # Non-unit visual scale and asymmetric offsets exercise the alternate viewport source.
+    p.get_by_role("button",name="My Pocket",exact=True).click()
+    p.wait_for_timeout(150)
+    actual=p.evaluate(MODAL)
+    assert actual["contained"] and actual["center"]<.5 and abs(actual["w"]-318)<.5,(name,actual)
+    print(f"PASS {name} conflicting stable width {conflict}px; offset/zoom Pocket {actual['w']:.2f}px",flush=True)
     p.close()
+    fresh_open_rotation(browser,name)
 
 if __name__=="__main__":
     with sync_playwright() as pw:

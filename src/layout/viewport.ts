@@ -9,21 +9,39 @@ export const VIEWPORT = {
   maximumDialogHeight: 520,
 } as const;
 
-function dialogScale(width: number, height: number) {
-  return Math.min(1, Math.max(1, width - 16) / VIEWPORT.maximumDialogWidth,
-    Math.max(1, height - 16) / VIEWPORT.maximumDialogHeight);
+const DIALOG_MARGIN = 8;
+
+function dialogScale(width: number, height: number, dialogWidth: number = VIEWPORT.maximumDialogWidth,
+  dialogHeight: number = VIEWPORT.maximumDialogHeight) {
+  return Math.min(1, Math.max(1, width - 2 * DIALOG_MARGIN) / dialogWidth,
+    Math.max(1, height - 2 * DIALOG_MARGIN) / dialogHeight);
 }
 
-/** Dialogs use the current orientation's stable safe area, never the cabinet's
- * accumulated orientation envelope. Pocket stays upright; other dialogs turn
- * with the landscape playing surface. The visible rectangle remains a cap. */
-export function fitMobileDialogs(width: number, height: number, stable?: { width: number; height: number }) {
+type VisibleRectangle = { width: number; height: number; left: number; top: number };
+type SafeInsets = { left: number; right: number; top: number; bottom: number };
+
+/** Pocket is upright and fits its measured border box in the current visual
+ * viewport. Neither stable chrome bounds nor cabinet history constrain it. */
+export function fitPocketDialog(viewport: VisibleRectangle, insets: SafeInsets,
+  dialog: { width: number; height: number }) {
+  const width = Math.max(1, viewport.width - insets.left - insets.right);
+  const height = Math.max(1, viewport.height - insets.top - insets.bottom);
+  return {
+    scale: dialogScale(width, height, dialog.width, dialog.height),
+    centerX: viewport.left + insets.left + width / 2,
+    centerY: viewport.top + insets.top + height / 2,
+  };
+}
+
+/** Landscape overlays retain the stable safe bounds of the playing surface.
+ * The visible rectangle remains a cap. */
+export function fitMobileLandscapeDialog(width: number, height: number, stable?: { width: number; height: number }) {
   const sameOrientation = stable && stable.width > 0 && stable.height > 0
     && (stable.width < stable.height) === (width < height);
   const w = Math.min(width, sameOrientation ? stable.width : width);
   const h = Math.min(height, sameOrientation ? stable.height : height);
   const landscape = landscapeDimensions(w, h);
-  return { pocket: dialogScale(w, h), landscape: dialogScale(landscape.width, landscape.height) };
+  return dialogScale(landscape.width, landscape.height);
 }
 
 export function fitViewport(width: number, height: number) {

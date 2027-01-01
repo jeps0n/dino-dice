@@ -646,8 +646,8 @@ def visible_viewport_flow(browser):
              Math.abs(shell.top+shell.bottom-safe.top-safe.bottom)<1;
     }""")
     page.get_by_role("button", name="My Pocket", exact=True).tap()
-    assert page.locator(".pocket-dialog").evaluate("""e => {
-      const r=e.getBoundingClientRect(), s=document.querySelector('.mobile-safe-area').getBoundingClientRect();
+    page.wait_for_function("""() => {
+      const r=document.querySelector('.pocket-dialog').getBoundingClientRect(), s=document.querySelector('.mobile-safe-area').getBoundingClientRect();
       return Math.abs(r.left+r.right-s.left-s.right)<2 && Math.abs(r.top+r.bottom-s.top-s.bottom)<2;
     }""")
     page.get_by_role("button", name="Close pocket").tap()

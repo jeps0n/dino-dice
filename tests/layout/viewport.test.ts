@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { fitViewport, fitMobileViewport, fitMobileDialogs, MOBILE_EXIT, OUTER_HEADER, MOBILE_CABINET, VIEWPORT, commonMobileEnvelope } from '../../src/layout/viewport';
+import { fitViewport, fitMobileViewport, fitMobileLandscapeDialog, fitPocketDialog, MOBILE_EXIT, OUTER_HEADER, MOBILE_CABINET, VIEWPORT, commonMobileEnvelope } from '../../src/layout/viewport';
 
 const VIEWPORTS = [
   [1920, 1149], [1920, 928], [1920, 1080], [1440, 900], [1366, 768],
@@ -118,35 +118,67 @@ describe('Ordinary browser cabinet fit', () => {
   });
 });
 
-describe('Independent mobile dialog fit', () => {
-  it('fits upright Pocket and landscape dialogs in their own orientation', () => {
-    const landscape = fitMobileDialogs(832, 360);
-    const portrait = fitMobileDialogs(360, 832);
-    expect(landscape.landscape).toBe(portrait.landscape);
-    expect(portrait.pocket).toBeGreaterThan(landscape.pocket);
-    expect(portrait.pocket * VIEWPORT.maximumDialogWidth).toBeLessThan(360);
-    expect(portrait.pocket * VIEWPORT.maximumDialogHeight).toBeLessThan(832);
+describe('Landscape overlay fit', () => {
+  it('fits landscape overlays in either orientation', () => {
+    expect(fitMobileLandscapeDialog(832, 360)).toBe(fitMobileLandscapeDialog(360, 832));
   });
 
-  it('does not shrink when browser chrome expands the visible rectangle', () => {
+  it('does not grow or shrink with transient chrome when stable bounds are unchanged', () => {
     const stable = { width: 440, height: 752 };
-    expect(fitMobileDialogs(440, 956, stable)).toEqual(fitMobileDialogs(440, 752, stable));
+    expect(fitMobileLandscapeDialog(440, 956, stable)).toEqual(fitMobileLandscapeDialog(440, 752, stable));
   });
 
-  it('fits a genuinely narrower visible rectangle and recovers independently', () => {
+  it('fits a genuinely smaller visible rectangle and recovers independently', () => {
     const stable = { width: 440, height: 752 };
-    const normal = fitMobileDialogs(440, 800, stable);
-    expect(fitMobileDialogs(320, 700, stable).pocket).toBeLessThan(normal.pocket);
-    expect(fitMobileDialogs(440, 800, stable)).toEqual(normal);
+    const normal = fitMobileLandscapeDialog(440, 800, stable);
+    expect(fitMobileLandscapeDialog(320, 700, stable)).toBeLessThan(normal);
+    expect(fitMobileLandscapeDialog(440, 800, stable)).toEqual(normal);
   });
 
   it('ignores stale bounds from the other orientation', () => {
-    expect(fitMobileDialogs(440, 752, { width: 832, height: 360 })).toEqual(fitMobileDialogs(440, 752));
+    expect(fitMobileLandscapeDialog(440, 752, { width: 832, height: 360 })).toEqual(fitMobileLandscapeDialog(440, 752));
+  });
+});
+
+describe('Independent upright Pocket fit', () => {
+  const insets = { left: 0, right: 0, top: 0, bottom: 0 };
+  const dialog = { width: 460, height: 480 };
+  const fit = (width: number, height: number) =>
+    fitPocketDialog({ width, height, left: 0, top: 0 }, insets, dialog);
+
+  it('uses the actual footprint instead of a larger assumed height', () => {
+    expect(fit(832, 360).scale).toBeCloseTo(344 / 480);
+    expect(fit(832, 360).scale).toBeGreaterThan(344 / VIEWPORT.maximumDialogHeight);
   });
 
-  it('does not inherit the smaller cabinet envelope from another orientation', () => {
+  it('restores the original portrait scale regardless of earlier orientation measurements', () => {
+    const portrait = fit(440, 956);
+    expect(portrait.scale * dialog.width).toBeCloseTo(424);
+    expect(fit(832, 360).scale).toBeLessThan(portrait.scale);
+    expect(fit(440, 956)).toEqual(portrait);
     const envelope = commonMobileEnvelope([{ width: 832, height: 360 }, { width: 440, height: 752 }])!;
     expect(fitMobileViewport(440, 956, envelope).scale).toBeLessThan(fitMobileViewport(440, 956).scale);
-    expect(fitMobileDialogs(440, 752).pocket).toBeCloseTo(424 / 460);
+    expect(fit(440, 956)).toEqual(portrait);
+  });
+
+  it('uses the visible rectangle at nonzero offsets with asymmetric safe insets', () => {
+    const bounds = { width: 350, height: 740, left: 20, top: 40 };
+    const safe = { left: 12, right: 4, top: 22, bottom: 8 };
+    const result = fitPocketDialog(bounds, safe, dialog);
+    expect(result.scale * dialog.width).toBeCloseTo(318);
+    expect(result.centerX).toBe(199);
+    expect(result.centerY).toBe(417);
+  });
+
+  it('adapts to a taller dialog without losing containment', () => {
+    const result = fitPocketDialog({ width: 832, height: 360, left: 0, top: 0 },
+      insets, { width: 460, height: 502 });
+    expect(result.scale * 502).toBeCloseTo(344);
+    expect(result.centerY).toBe(180);
+  });
+
+  it('does not enlarge beyond the native footprint and keeps short viewports contained', () => {
+    expect(fit(1000, 1000).scale).toBe(1);
+    expect(fit(800, 240).scale * dialog.height).toBeCloseTo(224);
   });
 });

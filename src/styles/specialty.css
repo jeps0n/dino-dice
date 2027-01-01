@@ -65,6 +65,10 @@
   left: min(50%, calc(100% - var(--token-x-edge) - var(--token-size) / 2 - var(--engraved-pair-width) / 2 - 2px));
 }
 
+.engraved-region.token-center .zone-content {
+  left: 50%;
+}
+
 /* A separate centered HORN button fits the four clipped corners.
    clip-path clips hit testing as well as paint, unlike a covering overlay. */
 .horn-grid {
@@ -203,20 +207,20 @@
   gap: 1px;
 }
 
-/* The split seven identities share one optically centered group. */
+/* The split seven token anchors are independent of the printed group. */
 .hop-sevens .prop-cell {
   container-type: inline-size;
   --hop-payout-height: calc(var(--payout-label-size) * 1.1);
   --token-y: calc(50% - (var(--hop-payout-height) + 2px) / 2);
 }
 
-.hop-sevens .zone-content {
-  left: 50%;
-  top: 50%;
+/* Desktop displays the total between the two faces. Mobile uses the same
+   compact dice pair and payout stack as every other engraved wager. */
+.hop-sevens:where(:not(.mobile-cabinet *)) .zone-content {
   width: 100%;
 }
 
-.hop-sevens .zone-label {
+.hop-sevens:where(:not(.mobile-cabinet *)) .zone-label {
   position: relative;
   display: grid;
   grid-template-rows: var(--token-size) var(--hop-payout-height);
@@ -225,17 +229,17 @@
   gap: 2px;
 }
 
-.hop-sevens .engraved-pair {
+.hop-sevens:where(:not(.mobile-cabinet *)) .engraved-pair {
   grid-area: 1 / 1;
   gap: calc(var(--token-size) + 2px);
 }
 
-.hop-sevens .engraved-die {
+.hop-sevens:where(:not(.mobile-cabinet *)) .engraved-die {
   width: min(var(--engraved-die-size), calc((100cqw - var(--token-size) - 6px) / 2));
 }
 
-.hop-sevens .engraved-total { grid-area: 1 / 1; }
-.hop-sevens .payout-label { grid-area: 2 / 1; }
+.hop-sevens:where(:not(.mobile-cabinet *)) .engraved-total { grid-area: 1 / 1; }
+.hop-sevens:where(:not(.mobile-cabinet *)) .payout-label { grid-area: 2 / 1; }
 
 .specialty-connector {
   color: var(--muted);

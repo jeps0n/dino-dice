@@ -189,15 +189,18 @@ GEOMETRY = """() => {
     errors.push('Previous roll metrics crowd existing controls');
   if (overlaps(rect($('.balance-deck')),rect($('.chip-picker'))))
     errors.push('Meter crowds denomination controls');
-  const engravings = [...document.querySelectorAll('.surface .engraved-die:not(.hop-sevens .engraved-die)')];
+  const mobilePrint = !!document.querySelector('.mobile-cabinet');
+  const engravings = [...document.querySelectorAll(mobilePrint ? '.surface .engraved-die' :
+    '.surface .engraved-die:not(.hop-sevens .engraved-die)')];
   if (new Set(engravings.map(e => rect(e).width.toFixed(2))).size !== 1)
     errors.push('Printed dice sizes differ');
-  const gaps = [...document.querySelectorAll('.surface .engraved-pair:not(.hop-sevens .engraved-pair)')].map(e => getComputedStyle(e).gap);
+  const gaps = [...document.querySelectorAll(mobilePrint ? '.surface .engraved-pair' :
+    '.surface .engraved-pair:not(.hop-sevens .engraved-pair)')].map(e => getComputedStyle(e).gap);
   if (new Set(gaps).size !== 1) errors.push('Printed dice gaps differ');
   for (const e of document.querySelectorAll('.prop-cell .engraved-pair')) {
     const zone = e.closest('.bet-zone'), total = e.nextElementSibling;
     const number = total && getComputedStyle(total).display !== 'none' ? total : null;
-    if (zone.closest('.hop-sevens')) {
+    if (!mobilePrint && zone.closest('.hop-sevens')) {
       const token = zone.querySelector('.wager-token');
       for (const mark of [...e.children, zone.querySelector('.payout-label')]) {
         if (!contained(rect(zone),rect(mark)) || (token && overlaps(rect(mark),rect(token))))
@@ -211,7 +214,7 @@ GEOMETRY = """() => {
     if (number && (rect(number).top <= rect(e).bottom || !contained(rect(zone), rect(number))))
       errors.push(zone.dataset.bet + ': stacked printed dice clearance');
     const token = zone.querySelector('.wager-token');
-    if (token && (overlaps(rect(token),rect(e)) || (number && overlaps(rect(token),rect(number)))))
+    if (token && !(mobilePrint && zone.closest('.hop-sevens')) && (overlaps(rect(token),rect(e)) || (number && overlaps(rect(token),rect(number)))))
       errors.push(zone.dataset.bet + ': token overlaps print');
   }
   for (const zone of document.querySelectorAll('.prop-cell')) {
@@ -222,7 +225,8 @@ GEOMETRY = """() => {
     if (zone.dataset.bet === 'horn' && token && Math.abs((l.left+l.right-rect(token).left-rect(token).right)/2)>1)
       errors.push('HORN token not centered on label');
     if (!contained(z,l)) errors.push(zone.dataset.bet + ': label crosses wager boundary');
-    if (token && zone.dataset.bet !== "horn" && !zone.closest(".hop-sevens") && overlaps(rect(token),l)) errors.push(zone.dataset.bet + ': token overlaps payout or name');
+    if (token && zone.dataset.bet !== "horn" && !zone.closest(".hop-sevens") &&
+        !(mobilePrint && zone.matches('.prop-strip:has(.payout-label)')) && overlaps(rect(token),l)) errors.push(zone.dataset.bet + ': token overlaps payout or name');
     const hit = (x,y) => document.elementFromPoint(x,y)?.closest('.bet-zone') === zone;
     if (!document.querySelector('.attract-screen')) {
       if (!hit((l.left+l.right)/2,(l.top+l.bottom)/2))

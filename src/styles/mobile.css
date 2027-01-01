@@ -132,6 +132,8 @@
 
 /* The pocket is independent of the playing surface's orientation and scale. */
 .mobile-cabinet .pocket-dialog {
+  left: var(--pocket-center-x, 50%);
+  top: var(--pocket-center-y, 50%);
   transform: translate(-50%, -50%) scale(var(--pocket-scale, 1));
   overflow: clip;
 }
@@ -181,6 +183,13 @@
     height: var(--mobile-visible-width, 100vw);
     transform: translate(-50%, -50%) rotate(-90deg);
   }
+}
+
+/* The printed wager and its payout form one centered line on mobile. */
+.mobile-cabinet .prop-strip .zone-label:has(.payout-label) {
+  flex-direction: row;
+  gap: 5px;
+  white-space: nowrap;
 }
 
 /* The engraved faces already identify these wagers. Removing only the

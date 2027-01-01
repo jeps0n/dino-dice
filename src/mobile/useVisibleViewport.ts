@@ -1,6 +1,6 @@
 import { useLayoutEffect, useRef } from 'react';
 import { installTouchActivation } from './touchActivation';
-import { fitMobileDialogs } from '../layout/viewport';
+import { fitMobileLandscapeDialog, fitPocketDialog } from '../layout/viewport';
 
 /** Read the current visible rectangle; never retain a historical minimum. */
 export function useVisibleViewport() {
@@ -17,7 +17,28 @@ export function useVisibleViewport() {
 
     const safe = element.querySelector<HTMLElement>('.mobile-safe-area');
     const stable = element.querySelector<HTMLElement>('.mobile-stable-area');
+    const pocket = element.querySelector<HTMLDialogElement>('.pocket-dialog');
     let frame = 0;
+    const updatePocket = () => {
+      if (document.hidden || !pocket?.open || !pocket.offsetWidth || !pocket.offsetHeight) return;
+      const layout = document.documentElement;
+      const visual = viewport && viewport.width > 0 && viewport.height > 0;
+      const bounds = {
+        width: visual ? viewport.width : layout.clientWidth,
+        height: visual ? viewport.height : layout.clientHeight,
+        left: visual ? viewport.offsetLeft : 0,
+        top: visual ? viewport.offsetTop : 0,
+      };
+      if (bounds.width <= 0 || bounds.height <= 0) return;
+      const style = safe ? getComputedStyle(safe) : undefined;
+      const inset = (side: 'left' | 'right' | 'top' | 'bottom') => parseFloat(style?.[side] ?? '') || 0;
+      const fit = fitPocketDialog(bounds, {
+        left: inset('left'), right: inset('right'), top: inset('top'), bottom: inset('bottom'),
+      }, { width: pocket.offsetWidth, height: pocket.offsetHeight });
+      pocket.style.setProperty('--pocket-scale', String(fit.scale));
+      pocket.style.setProperty('--pocket-center-x', `${fit.centerX}px`);
+      pocket.style.setProperty('--pocket-center-y', `${fit.centerY}px`);
+    };
     const update = () => {
       if (document.hidden) return;
       const layout = document.documentElement;
@@ -32,12 +53,10 @@ export function useVisibleViewport() {
       element.style.setProperty('--mobile-visible-height', `${height}px`);
       element.style.setProperty('--mobile-visible-left', `${useVisual ? viewport.offsetLeft : 0}px`);
       element.style.setProperty('--mobile-visible-top', `${useVisual ? viewport.offsetTop : 0}px`);
-      // Read the same physical rectangle used to center the dialog. Set both
-      // scales together before paint, independent of the cabinet observer.
-      const fit = fitMobileDialogs(safe?.clientWidth ?? width, safe?.clientHeight ?? height,
+      const scale = fitMobileLandscapeDialog(safe?.clientWidth ?? width, safe?.clientHeight ?? height,
         stable ? { width: stable.clientWidth, height: stable.clientHeight } : undefined);
-      element.style.setProperty('--pocket-scale', String(fit.pocket));
-      element.style.setProperty('--dialog-scale', String(fit.landscape));
+      element.style.setProperty('--dialog-scale', String(scale));
+      updatePocket();
     };
 
     const schedule = () => {
@@ -49,6 +68,14 @@ export function useVisibleViewport() {
     const observer = new ResizeObserver(update);
     if (safe) observer.observe(safe);
     if (stable) observer.observe(stable);
+    // A closed native dialog has no layout box. Measure it on opening and
+    // whenever its contents change, before the next paint.
+    const pocketObserver = new ResizeObserver(updatePocket);
+    const pocketVisibility = new MutationObserver(updatePocket);
+    if (pocket) {
+      pocketObserver.observe(pocket, { box: 'border-box' });
+      pocketVisibility.observe(pocket, { attributes: true, attributeFilter: ['open'] });
+    }
     viewport?.addEventListener('resize', schedule);
     viewport?.addEventListener('scroll', schedule);
     window.addEventListener('resize', schedule);
@@ -60,6 +87,8 @@ export function useVisibleViewport() {
 
     return () => {
       observer.disconnect();
+      pocketObserver.disconnect();
+      pocketVisibility.disconnect();
       removeTouchActivation();
       cancelAnimationFrame(frame);
       for (const event of gestureEvents) element.removeEventListener(event, preventGesture);
