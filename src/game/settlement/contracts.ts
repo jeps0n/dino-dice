@@ -1,5 +1,5 @@
 import { travelMessage } from '../statusMessages';
-import { isOddsBet, isTravelBet, travelBet, type BetId, type Wagers } from '../bets';
+import { isOddsBet, isTravelBet, travelBet, type BetId, type Wagers, type TravelKind } from '../bets';
 import { HOUSE_RULES, POINTS, type Point } from '../gameConfig';
 import { lineOutcome, settleFlatLines, type LineId, type LineOutcome } from './lines';
 import type { GameState } from '../state';
@@ -14,6 +14,11 @@ export { oddsParent, contractEligibility } from '../contracts';
  * ways to roll seven to the ways to roll the established point. */
 export function oddsProfit(stake: number, point: Point, dark: boolean): number {
   return trueOddsProfit(stake, point, dark);
+}
+
+export interface ContractArrival {
+  kind: TravelKind;
+  point: Point;
 }
 
 export function resolveContracts(state: GameState, total: number) {
@@ -46,6 +51,7 @@ export function resolveContracts(state: GameState, total: number) {
       else if (!off) settle(id, outcome, oddsProfit(stake, parent.point, parent.dark));
     }
   }
+  let arrival: ContractArrival | null = null;
   for (const kind of ['come', 'dont-come'] as const) {
     const amount = state.wagers[kind] ?? 0;
     if (!amount) continue;
@@ -55,8 +61,9 @@ export function resolveContracts(state: GameState, total: number) {
       delete next[kind];
       const target = travelBet(kind, point);
       next[target] = (next[target] ?? 0) + amount;
+      arrival = { kind, point };
       ledger.messages.push(travelMessage(kind, point));
     } else settle(kind, result);
   }
-  return ledger.result();
+  return { ...ledger.result(), arrival };
 }

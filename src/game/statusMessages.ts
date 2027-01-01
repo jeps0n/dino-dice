@@ -70,6 +70,13 @@ export function formatWinningMessage(amount: number): string {
 
 /** Only outcomes that need explanation beyond the live win and token meters. */
 export function rollPlayerMessage(settlement: FinalizedRoll): { message: string; tone?: 'win' | 'guidance' } {
+  const courtesy = settlement.entries.find(entry => entry.placeReturn)?.placeReturn;
+  if (courtesy) {
+    return {
+      message: `Place bet returned as ${courtesy.kind === 'come' ? 'Come' : "Don't Come"} bet moves to ${courtesy.point}.`,
+      tone: 'guidance',
+    };
+  }
   if (settlement.pushRefund > 0) {
     return {
       message: `${tokenPhrase(settlement.pushRefund)} returned from unresolved or pushed bets.`,

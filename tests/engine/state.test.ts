@@ -47,7 +47,7 @@ describe('Placement and clearing', () => {
     const state = apply(funded(), { type: 'place', id: 'pass' }, { type: 'place', id: 'buy-6' });
     expect(apply(state, { type: 'place', id: 'dont-pass' }, { type: 'place', id: 'lay-6' })).toEqual(state);
   });
-  it('allows Place and Buy on the same number under provisional rules', () => {
+  it('allows Place and Buy on the same number', () => {
     expect(apply(funded(), { type: 'place', id: 'place-4' }, { type: 'place', id: 'buy-4' }).wagers).toEqual({ 'place-4': 1, 'buy-4': 1 });
   });
   it('requires a point for Come and requires a parent for line odds', () => {

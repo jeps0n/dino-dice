@@ -46,3 +46,31 @@ describe('Payout landing areas', () => {
       .toEqual({ stake: { x: 80, y: 77 }, profit: { x: 107, y: 77 } });
   });
 });
+
+describe('Concurrent payment geometry', () => {
+  it('assigns distinct hidden-hop anchors while preserving the visible wager token center', () => {
+    const entries: Record<string, Element> = {
+      '.app-shell': element(rect(0, 0, 1100, 600)),
+      '.game-tokens .recessed-display': element(rect(900, 0, 100, 40)),
+      '.upper-deck > :first-child': element(rect(0, 40, 180, 140)),
+      '.wager-token': element(rect(0, 0, 24, 24)),
+      '#specialty-tab-hop': element(rect(20, 60, 120, 34)),
+      '[data-bet="place-4"]': element(rect(0, 120, 100, 40), undefined, element(rect(62, 128, 24, 24))),
+    };
+    vi.stubGlobal('document', { querySelector: (selector: string) => entries[selector] ?? null });
+    const geometry = capturePaymentGeometry(['hop-3-3', 'place-4', 'hop-1-6'])!;
+    expect(geometry.diameter).toBe(24);
+    expect(geometry.anchors['hop-3-3']?.stake).toEqual({ x: 60, y: 77 });
+    expect(geometry.anchors['hop-1-6']?.stake).toEqual({ x: 100, y: 77 });
+    expect(geometry.anchors['place-4']?.stake).toEqual({ x: 74, y: 140 });
+  });
+
+  it('does not fabricate payment positions when a required cabinet reference is absent', () => {
+    const entries: Record<string, Element> = {
+      '.app-shell': element(rect(0, 0, 1100, 600)),
+      '.upper-deck > :first-child': element(rect(0, 40, 180, 140)),
+    };
+    vi.stubGlobal('document', { querySelector: (selector: string) => entries[selector] ?? null });
+    expect(capturePaymentGeometry(['field'])).toBeNull();
+  });
+});

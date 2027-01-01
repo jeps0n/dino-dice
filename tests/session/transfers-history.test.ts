@@ -115,3 +115,25 @@ describe('Objective roll history and table announcements', () => {
     expect(HOUSE_RULES.history.capacity).toBe(100);
   });
 });
+
+describe('Fractional pocket balances', () => {
+  it('carries a fractional settled profit through pocketing and a subsequent staged insertion', () => {
+    const before = { ...initialState(), point: 4 as const, pocket: 0, credits: 97,
+      wagers: { 'place-6': 1, 'come-9': 2 } };
+    const rolled = apply(before, { type: 'roll', dice: [3, 3] });
+    expect(rolled.credits).toBe(98.17);
+    const pocketed = apply(rolled, { type: 'pocket' });
+    expect(pocketed).toMatchObject({ pocket: 99.17, credits: 0, wagers: { 'come-9': 2 } });
+    const next = apply(pocketed, { type: 'insert-staged', amounts: [20, 20, 20, 20, 5, 5, 5, 1, 1, 1, 1] });
+    expect(next).toMatchObject({ pocket: .17, credits: 99, wagers: { 'come-9': 2 } });
+  });
+
+  it('does not round fractional pocket balances up to authorize an unaffordable denomination', () => {
+    const state = { ...initialState(), pocket: 4.99, credits: 0 };
+    const rejected = transition(state, { type: 'insert-staged', amounts: [5] });
+    expect(rejected.state).toBe(state);
+    expect(rejected.message).toBe('Not enough Pocket Tokens.');
+    const accepted = apply(state, { type: 'insert-staged', amounts: [1, 1, 1, 1] });
+    expect(accepted).toMatchObject({ pocket: .99, credits: 4 });
+  });
+});

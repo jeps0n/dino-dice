@@ -48,6 +48,10 @@ export function maximumPotentialProfit(state: GameState, id: BetId): number {
 
 /** Maximum credited win: a retained stake is not part of the payout. */
 export function maximumPotentialReturn(state: GameState, id: BetId): number {
-  const returnedStake = winningStakePolicy[wagerFamily(id)] === 'give' ? maximumWager(state, id) : 0;
+  const family = wagerFamily(id);
+  // A winning Place stake returns while a new entry contract awaits travel.
+  // Existing numbered contracts alone do not change the return.
+  const courtesy = family === 'place' && ((state.wagers.come ?? 0) > 0 || (state.wagers['dont-come'] ?? 0) > 0);
+  const returnedStake = courtesy || winningStakePolicy[family] === 'give' ? maximumWager(state, id) : 0;
   return postTokens(returnedStake + maximumPotentialProfit(state, id));
 }

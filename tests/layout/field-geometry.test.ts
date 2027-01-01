@@ -25,3 +25,11 @@ describe('Field ink sampling', () => {
     expect(fieldInkCenter(pixels, 4, 4, 2, 1, 1)).toBeNull();
   });
 });
+
+it('ignores faint edge noise and maps high-density ink to CSS coordinates', () => {
+  const pixels = new Uint8ClampedArray(10 * 10 * 4);
+  pixels[3] = 31;
+  pixels[(3 * 10 + 2) * 4 + 3] = 32;
+  pixels[(5 * 10 + 4) * 4 + 3] = 255;
+  expect(fieldInkCenter(pixels, 10, 10, 2, 1, 1)).toEqual({ x: .75, y: 1.25 });
+});

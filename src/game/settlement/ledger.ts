@@ -1,7 +1,8 @@
 import type { BetId, Wagers } from '../bets';
 import { settlementMessage, wagerLabel } from '../statusMessages';
+import type { ContractArrival } from './contracts';
 import { normalizeTokens } from '../tokens';
-import { wagerFamily, winningStakePolicy, type WagerFamily, type WinningPolicies } from './winningPolicy';
+import { wagerFamily, winningStakePolicy, type WagerFamily, type WinningPolicies, type WinningStakePolicy } from './winningPolicy';
 
 export type WagerOutcome = 'win' | 'lose' | 'push' | 'pending';
 
@@ -16,6 +17,7 @@ export interface SettlementEntry {
   returnedStake: number;
   keptStake: number;
   lostStake: number;
+  placeReturn?: ContractArrival;
 }
 
 export interface Settlement {
@@ -32,11 +34,12 @@ export function createSettlement(wagers: Wagers, policies: WinningPolicies = win
   const messages: string[] = [];
   const entries: SettlementEntry[] = [];
 
-  function settle(id: BetId, outcome: WagerOutcome, profit: number, label: string = wagerLabel(id), commission = 0) {
+  function settle(id: BetId, outcome: WagerOutcome, profit: number, label: string = wagerLabel(id), commission = 0,
+    options: { stakePolicy?: WinningStakePolicy; placeReturn?: ContractArrival } = {}) {
     const stake = wagers[id] ?? 0;
     if (!stake || outcome === 'pending') return;
     const family = wagerFamily(id);
-    const keep = outcome === 'win' && policies[family] === 'keep';
+    const keep = outcome === 'win' && (options.stakePolicy ?? policies[family]) === 'keep';
 
     if (!keep) delete next[id];
     const entry: SettlementEntry = {
@@ -50,6 +53,7 @@ export function createSettlement(wagers: Wagers, policies: WinningPolicies = win
       returnedStake: outcome === 'push' || (outcome === 'win' && !keep) ? stake : 0,
       keptStake: keep ? stake : 0,
       lostStake: outcome === 'lose' ? stake : 0,
+      ...(options.placeReturn ? { placeReturn: options.placeReturn } : {}),
     };
     entries.push(entry);
 

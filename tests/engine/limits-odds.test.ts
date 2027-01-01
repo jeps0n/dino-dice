@@ -113,3 +113,39 @@ describe('Payment disc formatting', () => {
     expect(payoutDiscLabel(amount)).toBe(label);
   });
 });
+
+describe('Odds offer revalidation', () => {
+  it('rejects an offer from an earlier point even with a funded new line contract', () => {
+    const old = funded({ point: 6, wagers: { pass: 3 } });
+    const offer = { id: 'pass-odds', point: 6, base: 3 } as const;
+    expect(oddsChoices(old, offer).every(choice => !choice.error)).toBe(true);
+    const current = funded({ point: 8, wagers: { pass: 3 } });
+    expect(oddsChoices(current, offer).map(choice => choice.error))
+      .toEqual(Array(3).fill('Contract no longer available.'));
+  });
+
+  it('rejects all multipliers if the removable parent no longer covers the offered base', () => {
+    const offer = { id: 'dont-come-9-odds', point: 9, base: 3 } as const;
+    const original = funded({ point: 6, wagers: { 'dont-come-9': 3 } });
+    expect(oddsChoices(original, offer).every(choice => !choice.error)).toBe(true);
+    const reduced = funded({ point: 6, wagers: { 'dont-come-9': 2 } });
+    expect(oddsChoices(reduced, offer).map(choice => choice.error))
+      .toEqual(Array(3).fill('Contract no longer available.'));
+  });
+
+  it('disables larger multipliers at the aggregate table limit despite sufficient credits', () => {
+    const state = funded({ point: 6, wagers: {
+      pass: 1, 'lay-4': 400, 'lay-10': 400, 'lay-5': 300, 'lay-9': 300,
+      'buy-6': 200, 'buy-8': 200, 'place-6': 240, 'place-8': 240,
+      field: 200, 'big-6': 200, 'big-8': 200, 'hard-6': 50, 'hard-8': 50, 'hard-4': 18,
+    } });
+    expect(wagerTotal(state.wagers)).toBe(2999);
+    const choices = oddsChoices(state, { id: 'pass-odds', point: 6, base: 1 });
+    expect(choices.map(choice => choice.error)).toEqual([
+      null, 'The maximum table commitment is 3,000 tokens.', 'The maximum table commitment is 3,000 tokens.',
+    ]);
+    const placed = transition(state, { type: 'place-odds', id: 'pass-odds', amount: 1 }).state;
+    expect(wagerTotal(placed.wagers)).toBe(3000);
+    expect(placed.credits).toBe(state.credits - 1);
+  });
+});

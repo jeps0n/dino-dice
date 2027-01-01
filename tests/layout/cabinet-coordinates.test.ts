@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { cabinetPointerX, unrotateCabinetBounds } from '../../src/layout/cabinetCoordinates';
+import { cabinetBounds, cabinetPointerX, unrotateCabinetBounds } from '../../src/layout/cabinetCoordinates';
 
 afterEach(() => vi.unstubAllGlobals());
 
@@ -41,4 +41,22 @@ describe('Portrait landscape fallback coordinates', () => {
     const element = { closest: () => null } as unknown as Element;
     expect(cabinetPointerX(element, 320, 200)).toBe(320);
   });
+});
+
+it('converts measured bounds in an offset mobile surface before applying orientation', () => {
+  class TestRect {
+    constructor(public x: number, public y: number, public width: number, public height: number) {}
+    get left() { return this.x; }
+    get top() { return this.y; }
+  }
+  vi.stubGlobal('DOMRect', TestRect);
+  const surface = { getBoundingClientRect: () => new TestRect(14, 20, 390, 800) };
+  const element = {
+    getBoundingClientRect: () => new TestRect(64, 620, 40, 100),
+    closest: (selector: string) => selector === '.mobile-experience' ? surface : {},
+  } as unknown as Element;
+  vi.stubGlobal('window', { matchMedia: () => ({ matches: true }) });
+  expect(cabinetBounds(element)).toMatchObject({ x: 100, y: 50, width: 100, height: 40 });
+  vi.stubGlobal('window', { matchMedia: () => ({ matches: false }) });
+  expect(cabinetBounds(element)).toMatchObject({ x: 50, y: 600, width: 40, height: 100 });
 });

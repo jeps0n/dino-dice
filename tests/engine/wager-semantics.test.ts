@@ -182,3 +182,20 @@ describe('Placement override and clearing lifecycle', () => {
     expect(clearingAction(apply(all, place('field'))).kind).toBe('last');
   });
 });
+
+describe('Message precedence during interaction', () => {
+  it('explains a rejected action before a separate outstanding roll restriction', () => {
+    const state = funded({ wagers: { pass: 1 }, credits: 0 });
+    expect(validateRoll(state).valid).toBe(false);
+    const rejected = transition(state, { type: 'place', id: 'field' });
+    expect(rejected.state).toBe(state);
+    expect(playerFeedback(rejected, false)).toEqual({ text: 'Not enough Game Tokens.', tone: 'warning' });
+  });
+
+  it('suppresses the same warning during a roll animation', () => {
+    const state = funded({ wagers: { pass: 1 }, credits: 0 });
+    const rejected = transition(state, { type: 'place', id: 'field' });
+    expect(playerFeedback(rejected, true)).toEqual({ text: '', tone: 'guidance' });
+    expect(playerFeedback(rejected, false).tone).toBe('warning');
+  });
+});

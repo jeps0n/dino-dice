@@ -25,7 +25,7 @@ function fixture() {
     root.dispatchEvent(event);
     return event;
   }
-  return { button, other, send, dispose, hit: (node: MockButton | null) => { hit = node; } };
+  return { root, button, other, send, dispose, hit: (node: MockButton | null) => { hit = node; } };
 }
 
 afterEach(() => vi.unstubAllGlobals());
@@ -68,5 +68,30 @@ describe('Mobile touch activation', () => {
     send('touchstart');
     send('touchend');
     expect(button.click).not.toHaveBeenCalled();
+  });
+});
+
+describe('Touch ownership and containment', () => {
+  it('cancels only the specified touch while another finger can complete its own tap', () => {
+    const { button, other, send, hit, dispose } = fixture();
+    send('touchstart', 1, button);
+    send('touchstart', 2, other);
+    send('touchcancel', 1, button);
+    hit(other);
+    send('touchend', 2, other);
+    hit(button);
+    send('touchend', 1, button);
+    expect(button.click).not.toHaveBeenCalled();
+    expect(other.click).toHaveBeenCalledTimes(1);
+    dispose();
+  });
+
+  it('does not activate a button removed from the playing surface during a touch', () => {
+    const { root, button, other, send, dispose } = fixture();
+    send('touchstart');
+    root.contains = node => node === other;
+    send('touchend');
+    expect(button.click).not.toHaveBeenCalled();
+    dispose();
   });
 });

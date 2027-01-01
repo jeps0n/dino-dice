@@ -14,7 +14,7 @@ export function settleTable(state: GameState, dice: DicePair) {
   const total = diceTotal(dice);
   const contracts = resolveContracts(state, total);
   const independent = resolveIndependentWagers(contracts.wagers, total);
-  const numbered = resolveNumberedWagers(state, independent.wagers, total);
+  const numbered = resolveNumberedWagers(state, independent.wagers, total, contracts.arrival);
   const specialty = resolveSpecialtyWagers(state, numbered.wagers, dice);
   const bonus = resolveBonus(state.bonus, specialty.wagers, total);
 

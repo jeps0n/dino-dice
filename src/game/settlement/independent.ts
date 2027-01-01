@@ -2,8 +2,6 @@ import type { Wagers } from '../bets';
 import { HOUSE_RULES } from '../gameConfig';
 import { createSettlement, type WagerOutcome } from './ledger';
 
-export { ALWAYS_WORKING_IDS } from '../bets';
-
 export function fieldProfitMultiplier(total: number): number {
   const field = HOUSE_RULES.field;
   if (!field.winningTotals.some(number => number === total)) return 0;

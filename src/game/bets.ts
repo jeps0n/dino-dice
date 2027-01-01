@@ -15,7 +15,6 @@ export const TRAVEL_ODDS_IDS = POINTS.flatMap(point => (['come', 'dont-come'] as
 export const isTravelBet = (id: BetId): id is TravelBetId => TRAVEL_IDS.some(bet => bet === id);
 export const isOddsBet = (id: BetId): id is OddsBetId => id.endsWith('-odds');
 
-export const ALWAYS_WORKING_IDS = ['field', 'big-6', 'big-8'] as const;
 export const BONUS_IDS = ['bonus-small', 'bonus-all', 'bonus-tall'] as const;
 export type BonusBetId = typeof BONUS_IDS[number];
 export const HARDWAY_IDS = ['hard-4', 'hard-6', 'hard-8', 'hard-10'] as const;
